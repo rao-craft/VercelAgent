@@ -95,9 +95,12 @@ public struct VercelAgent: GraniteAgentPackage {
         why, each variable's name, type and targets, whether a push deploys, what needs the person's word); while \
         the work is checked it watches the head commit's deployment until it is ready or failed, then asks the live \
         address and its health route, and reads a failed build's log. \
-        On Vercel going live is a push: push with git, then call `{"action": "watch"}` and read `deployment.state`, \
-        `live.status` and `live.health` before you say anything is live. A deployment that is ready while its \
+        On Vercel going live is a push: after you push, call `{"action": "watch"}` and read `deployment.state`, \
+        `live.status` and `live.health` before you say what you pushed is live. A deployment that is ready while its \
         address answers 500 is not live, and `log` then holds the runtime error. \
+        Asked whether a push already made is live, `status` (or a call with no `action`) is the answer: it says the \
+        head commit's deployment and its state as they are now. A deployment still building is not live yet, and \
+        saying so is the answer; `watch` waits for it to end, which can take as long as the build does. \
         The looks run in any phase and change nothing: `whoami`; `status`; `route`; `watch` (`commit` or \
         `deployment` for another than the head, `seconds` for longer than ten minutes, `path` for a health route \
         other than /api/health); `inspect` (state, commit, each function's size); `logs` (a failed build's log, or a \

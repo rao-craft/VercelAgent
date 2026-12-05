@@ -92,6 +92,7 @@ final class VercelAgentTests: XCTestCase {
         let guide = AnyAgentPackage(VercelAgent.self).guide
         for words in ["available in every phase", "a call that names no `action` does what its phase needs", "going live is a push",
                       "`{\"action\": \"watch\"}`", "`deployment.state`", "`live.status`", "`live.health`", "answers 500 is not live",
+                      "Asked whether a push already made is live, `status`", "still building is not live yet, and saying so is the answer",
                       "`whoami`", "`status`", "`route`", "`inspect`", "`logs`", "`env`", "`list`", "`usage`", "`hosting`",
                       "`link`", "`env-set`", "`redeploy`", "`retrigger`", "`deploy`", "`create: true`", "`production: true`",
                       "puts `.env.local` and `.gitignore` back as they were", "it only looks", "refused with the plan step that would do it",
