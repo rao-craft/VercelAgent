@@ -2,10 +2,14 @@
 
 Looks after a site on Vercel, in any phase: it says where the site stands and whether the last push is live, watches a commit's deployment until it is ready or failed and then asks the live address and its health route, reads a failed build's log, sets a variable from a file with the type its name needs (never a value in a call), links, redeploys and deploys a preview, and promotes, rolls back, points a domain or removes a variable only when you asked for it.
 
-vercel's copy of Craft's agent standard (`craft-agent/1`, Craft's `Schema/Agent.md`). This copy was written by hand
-from the agent's record, in the shape `craft agents schema vercel` writes. That command writes everything above
-**Changes** again, with the two JSON Schema files beside it (`vercel.input.schema.json`,
-`vercel.answer.schema.json`), once the agent is installed. Changes is vercel's own log.
+vercel's copy of Craft's agent standard (`craft-agent/1`, Craft's `Schema/Agent.md`), written by
+`craft agents schema vercel` from its record. Everything above **Changes** is written again each time; Changes is
+vercel's own log.
+
+| File | What it holds |
+| --- | --- |
+| [`vercel.input.schema.json`](vercel.input.schema.json) | What it takes, as JSON Schema |
+| [`vercel.answer.schema.json`](vercel.answer.schema.json) | What it answers: `granite-answer/1` with its own kinds |
 
 ## What it takes
 
@@ -26,54 +30,46 @@ from the agent's record, in the shape `craft agents schema vercel` writes. That 
 | `seconds` | no | how long `watch` waits for a deployment to end, 5 to 3600; 600 when left out |
 | `create` | no | true lets `link` make the project when the team has none by that name; left out, a missing project is refused with the names that are there |
 
-The project folder, the person's request and the phase of the turn are offered beside the call, never in it.
+`directory` is filled by Craft with the project folder. The person's request and the host's model are offered
+beside the call, never in it.
 
 ## What it keeps
 
 Its routes: which team and project each folder's calls went to, so a folder routed once is not asked about again; names only, nothing of your login, on this Mac only (`keeps`): in the folder Craft keeps for it,
 `~/.rao/apps/craft/agent-support/VercelAgent/`, handed over as `host.support` and kept across calls, updates, rebuilds
-and removal. One file, `routes.json` (`vercel-routes/1`).
+and removal.
 
 ## Where it is available
 
-Craft's model may call it on its own choice in: `sourcing`, `strategizing`, `craft`, `test` (`phases`). The person's
-`$vercel` runs it in a question whatever it lists. Each call is handed the phase it was made in (`host.phase`), and
-does what matters there.
-A call made in `sourcing` or `strategizing` changes nothing: no file in the project's folder, nothing on Vercel. An
-acting action named there is refused as `call`, with the plan step that would do it.
+Craft's model may call it on its own choice in: `sourcing`, `strategizing`, `craft`, `test` (`phases`). The person's `$vercel`
+runs it in a question whatever it lists. Each call is handed the phase it was made in (`host.phase`), and does
+what matters there.
+A call made in `sourcing` or `strategizing` changes nothing: no file in the project's folder, nothing outside this Mac.
 
 It requires the internet (`internet`) (`requires`): while that does not hold, Craft leaves it out of the turn
 and tells a call to it why.
 
 ## What it makes
 
-| Kind | What it is | Into | Never |
+| Kind | What | Into | Never |
 | --- | --- | --- | --- |
 | `link` | the folder's link to a Vercel project, which its later calls and the CLI go by | `.vercel/*`, `.gitignore` | leaves the token line or the `.env*` rule that linking writes, or makes a project the call did not ask for |
-| `deployment` | a deployment on Vercel: one built again, the folder sent as a preview, or what production serves | on Vercel | production from `deploy` unless the call says so; a promotion or a rollback without the person's own words |
-| `env` | a variable on a Vercel project, set by name with the type its name needs, or removed | on Vercel | a value in a call, a note or an answer; a removal without the person's own words |
-| `commit` | an empty commit pushed on the folder's branch, so Vercel builds a push that made no deployment | the folder's git | commits what is staged or edited |
-| `alias` | a domain pointed at a deployment | on Vercel | without the person's own words |
+| `deployment` | a deployment on Vercel: one built again, the folder sent as a preview, or what production serves |  | production from `deploy` unless the call says so; a promotion or a rollback without the person's own words |
+| `env` | a variable on a Vercel project, set by name with the type its name needs, or removed |  | a value in a call, a note or an answer; a removal without the person's own words |
+| `commit` | an empty commit pushed on the folder's branch, so Vercel builds a push that made no deployment |  | commits what is staged or edited |
+| `alias` | a domain pointed at a deployment |  | without the person's own words |
 
 ## What it answers
 
 A `granite-answer/1` answer (Granite's `Schema/GraniteAgent.md` §4.2): `paths`, `made` against `expected` by kind and
-name, `problems` for what it could only do in part, and its own keys beside them: `action`, `did`, `user`, `team`,
-`teams`, `project`, `route`, `linked`, `repository`, `productionBranch`, `pushDeploys`, `branch`, `commit`, `pushed`,
-`deployment`, `deployments`, `live`, `envs`, `projects`, `functions`, `usage`, `hosting`, `log`, `needsWord`,
-`waited`. Only what the action found is said. Craft measures each call by what it made of what it expected.
-
-A thing made on Vercel has no file, so its `made` item carries no `path` and the state `unchanged`; `did` says what
-happened to it (`added`, `replaced`, `removed`, `redeployed`, `retriggered`, `deployed`, `promoted`, `rolled-back`,
-`aliased`, `linked`).
+name, `problems` for what it could only do in part, `payloads` for files that keep a standard of their own,
+`interactions` for what it asks a client to do with its files (`preview`: Canvas, in Craft), and its own keys beside
+them. Craft measures each call by what it made of what it expected.
 
 ## How it refuses
 
-With an `AgentRefusal`: a kind and reasons, each with its fix. `call` is the call's to correct: which team or project
-(with the candidates), a missing field, an acting call where nothing may change (with its plan step), an action that
-needs the person's own words. `device`: no CLI and no npx, with the install line. `reach`: nobody signed in (with
-`vercel login`), the network, a call that gave no answer in its time. `input` is Granite's, for a call that is not the
-schema's.
+With an `AgentRefusal`: a kind and reasons, each with its fix. `input` and `call` are the call's to correct; `build`,
+`device`, `reach`, `model` and `host` what stood in the way; `answer` and `parse` its own bug.
 
 ## Changes
 

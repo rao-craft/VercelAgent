@@ -1,0 +1,92 @@
+{
+  "$id" : "https://github.com/rao-craft/VercelAgent/blob/main/Schema/vercel.input.schema.json",
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "description" : "Every field a call to vercel may give; `directory` is Craft's, never the model's.",
+  "properties" : {
+    "action" : {
+      "description" : "what to do; left out, the phase chooses (where the site stands, the route for a plan, or the watch). Looks: `whoami`, `status`, `route`, `watch`, `inspect`, `logs`, `env`, `list`, `usage`, `hosting`. Acts: `link`, `env-set`, `redeploy`, `retrigger`, `deploy`. Only on the person's own words: `promote`, `rollback`, `alias`, `env-rm`",
+      "enum" : [
+        "whoami",
+        "status",
+        "route",
+        "watch",
+        "inspect",
+        "logs",
+        "env",
+        "list",
+        "usage",
+        "hosting",
+        "link",
+        "env-set",
+        "redeploy",
+        "retrigger",
+        "deploy",
+        "promote",
+        "rollback",
+        "alias",
+        "env-rm"
+      ],
+      "type" : "string"
+    },
+    "commit" : {
+      "description" : "a commit of the folder's repository, full or short, for `watch`, `inspect`, `logs`, `redeploy` or `list`; left out, the head commit",
+      "type" : "string"
+    },
+    "create" : {
+      "description" : "true lets `link` make the project when the team has none by that name; left out, a missing project is refused with the names that are there",
+      "type" : "boolean"
+    },
+    "deployment" : {
+      "description" : "one deployment by its id (`dpl_…`) or its address, for `watch`, `inspect`, `logs`, `redeploy`, `promote`, `rollback` and `alias`; left out, the commit's",
+      "type" : "string"
+    },
+    "domain" : {
+      "description" : "a domain: `hosting` says whether it is on Vercel, `alias` points it at `deployment`",
+      "type" : "string"
+    },
+    "from" : {
+      "description" : "where `env-set` reads the value: a file in the folder (an env file's `NAME=` line, else the file's whole text) or the name of an environment variable; the value itself is never written in a call",
+      "type" : "string"
+    },
+    "limit" : {
+      "description" : "how many to answer, 1 to 100: deployments, projects or log lines",
+      "type" : "integer"
+    },
+    "name" : {
+      "description" : "the variable's name for `env-set` and `env-rm`, as the code reads it (`NEXT_PUBLIC_API_URL`); never its value",
+      "type" : "string"
+    },
+    "path" : {
+      "description" : "the health route asked once a deployment is ready, `/api/health` when left out; its status and first words come back in `live.health`",
+      "type" : "string"
+    },
+    "production" : {
+      "description" : "true makes `deploy` or `redeploy` a production deployment, and makes `list` show production only; left out, `deploy` is a preview",
+      "type" : "boolean"
+    },
+    "project" : {
+      "description" : "the Vercel project by name; left out, the folder's own (its link, the route kept for it, or the project connected to its repository). With `list`, the project whose deployments are listed",
+      "type" : "string"
+    },
+    "seconds" : {
+      "description" : "how long `watch` waits for a deployment to end, 5 to 3600; 600 when left out",
+      "type" : "integer"
+    },
+    "targets" : {
+      "description" : "where `env-set` sets the variable or `env-rm` removes it: any of `production`, `preview`, `development`; left out, `env-set` sets production and preview and `env-rm` removes it everywhere",
+      "items" : {
+        "type" : "string"
+      },
+      "type" : "array"
+    },
+    "team" : {
+      "description" : "the team's slug, when the project's name is in more than one team or a new project is made; left out, the project's own team",
+      "type" : "string"
+    }
+  },
+  "required" : [
+
+  ],
+  "title" : "What vercel takes (craft-agent/1)",
+  "type" : "object"
+}
