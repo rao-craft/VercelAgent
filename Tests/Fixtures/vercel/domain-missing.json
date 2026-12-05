@@ -1,0 +1,6 @@
+{
+ "command": "vercel domains inspect elsewhere.example --json",
+ "status": 1,
+ "stdout": "",
+ "stderr": "{\"status\": \"error\", \"reason\": \"domain_not_found\", \"message\": \"Domain not found by \\\"elsewhere.example\\\" under tidewater.\"}\n"
+}

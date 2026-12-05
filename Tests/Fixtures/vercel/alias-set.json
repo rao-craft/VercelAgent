@@ -1,0 +1,6 @@
+{
+ "command": "vercel alias set dpl_fixed www.tidewater-site.example",
+ "status": 0,
+ "stdout": "",
+ "stderr": "> Assigning alias www.tidewater-site.example to dpl_fixed\n> Success! https://www.tidewater-site.example now points to dpl_fixed [1s]\n"
+}

@@ -1,0 +1,6 @@
+{
+ "command": "vercel env add NEXT_PUBLIC_SITE_NAME --environment production,preview --type config --force --yes --json --project tidewater-site",
+ "status": 0,
+ "stdout": "{\"env\": {\"key\": \"NEXT_PUBLIC_SITE_NAME\", \"target\": [\"production\", \"preview\"], \"customEnvironmentIds\": [], \"gitBranch\": null, \"type\": \"encrypted\", \"visibility\": \"config\"}, \"outcome\": \"added\", \"replaced\": false, \"next\": [{\"command\": \"vercel env ls\", \"argv\": [\"vercel\", \"env\", \"ls\"], \"when\": \"List Environment Variables\"}]}\n",
+ "stderr": ""
+}

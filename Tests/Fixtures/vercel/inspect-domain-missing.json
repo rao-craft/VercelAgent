@@ -1,0 +1,6 @@
+{
+ "command": "vercel inspect elsewhere.example --json",
+ "status": 1,
+ "stdout": "{\n  \"status\": \"error\",\n  \"reason\": \"internal_error\",\n  \"message\": \"Can't find the deployment \\\"elsewhere.example\\\" under the context \\\"tidewater\\\"\"\n}\n",
+ "stderr": ""
+}

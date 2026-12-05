@@ -1,0 +1,6 @@
+{
+ "command": "vercel api /v9/projects?limit=100 --raw",
+ "status": 0,
+ "stdout": "{\"projects\": [{\"id\": \"prj_d6c58df5e3855dd43bac0958\", \"name\": \"quill-notes\", \"accountId\": \"team_quill_press\", \"framework\": null, \"nodeVersion\": \"22.x\", \"outputDirectory\": \"public\", \"createdAt\": 1796453251322, \"updatedAt\": 1796453251322, \"link\": {\"type\": \"github\", \"org\": \"quill-press\", \"repo\": \"quill-notes\", \"productionBranch\": \"main\", \"deployHooks\": []}, \"targets\": {}, \"latestDeployments\": []}], \"pagination\": {\"count\": 1, \"next\": null}}\n",
+ "stderr": ""
+}

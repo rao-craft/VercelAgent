@@ -1,0 +1,6 @@
+{
+ "command": "vercel deploy --yes --no-wait --json",
+ "status": 0,
+ "stdout": "{\n  \"status\": \"ok\",\n  \"deployment\": {\n    \"id\": \"dpl_preview\",\n    \"url\": \"https://tidewater-site-preview-tidewater.vercel.app\",\n    \"productionUrl\": null,\n    \"inspectorUrl\": \"https://vercel.com/tidewater/tidewater-site/preview\",\n    \"readyState\": \"QUEUED\",\n    \"target\": null,\n    \"environment\": \"preview\",\n    \"deploymentApiUrl\": \"https://api.vercel.com/v13/deployments/dpl_preview\",\n    \"deploymentProtection\": null\n  },\n  \"message\": \"Deployment https://tidewater-site-preview-tidewater.vercel.app is building.\",\n  \"next\": [\n    {\n      \"command\": \"vercel inspect dpl_preview --wait\",\n      \"when\": \"Check the deployment\"\n    }\n  ]\n}\n",
+ "stderr": ""
+}

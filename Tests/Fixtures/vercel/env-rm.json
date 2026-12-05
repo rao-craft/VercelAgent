@@ -1,0 +1,6 @@
+{
+ "command": "vercel env rm API_TOKEN --confirm-name API_TOKEN --json --project tidewater-site",
+ "status": 0,
+ "stdout": "{\"env\": {\"id\": \"env_e7ad4c3b4b63655eb83314d1\", \"key\": \"API_TOKEN\", \"target\": [\"production\", \"preview\"], \"customEnvironmentIds\": [], \"gitBranch\": null, \"type\": \"sensitive\"}, \"outcome\": \"removed\", \"next\": [{\"command\": \"vercel env ls\", \"argv\": [\"vercel\", \"env\", \"ls\"], \"when\": \"List the remaining Environment Variables\"}]}\n",
+ "stderr": ""
+}

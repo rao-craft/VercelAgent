@@ -1,0 +1,6 @@
+{
+ "command": "vercel link --yes --project tidewater-site --json",
+ "status": 0,
+ "stdout": "{\"link\": {\"teamId\": \"team_tidewater\", \"projectId\": \"prj_91e88231922dbc7d1e61cf65\", \"projectName\": \"tidewater-site\", \"directory\": \"/Users/mara/tidewater-preview\"}, \"outcome\": \"linked\", \"projectCreated\": false, \"previousProjectId\": null, \"next\": [{\"command\": \"vercel project inspect\", \"argv\": [\"vercel\", \"project\", \"inspect\"], \"when\": \"Inspect the project\"}]}\n",
+ "stderr": ""
+}

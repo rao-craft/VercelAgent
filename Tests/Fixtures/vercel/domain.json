@@ -1,0 +1,6 @@
+{
+ "command": "vercel domains inspect tidewater-site.example --json",
+ "status": 0,
+ "stdout": "{\n  \"domain\": {\n    \"name\": \"tidewater-site.example\",\n    \"registrar\": \"Third Party\",\n    \"expiresAt\": null,\n    \"creator\": \"mara\",\n    \"createdAt\": 1796453251295,\n    \"edgeNetwork\": true,\n    \"renewalPrice\": null\n  },\n  \"nameservers\": {\n    \"intended\": [\n      \"ns1.vercel-dns.com\",\n      \"ns2.vercel-dns.com\"\n    ],\n    \"current\": []\n  },\n  \"projects\": [\n    {\n      \"name\": \"tidewater-site\",\n      \"domains\": [\n        \"tidewater-site.example\"\n      ],\n      \"redirects\": []\n    }\n  ],\n  \"configuration\": {\n    \"misconfigured\": false,\n    \"conflicts\": []\n  },\n  \"certificates\": [],\n  \"warnings\": []\n}\n",
+ "stderr": ""
+}

@@ -1,0 +1,6 @@
+{
+ "command": "vercel ls tidewater-site --json --limit 5 --meta githubCommitSha=4444444444444444444444444444444444444444",
+ "status": 0,
+ "stdout": "{\n  \"contextName\": \"tidewater\",\n  \"deployments\": [\n    {\n      \"id\": \"dpl_fixed\",\n      \"url\": \"tidewater-site-fixed-tidewater.vercel.app\",\n      \"name\": \"tidewater-site\",\n      \"state\": \"READY\",\n      \"target\": \"production\",\n      \"createdAt\": 1796453258517,\n      \"buildingAt\": 1796453258717,\n      \"ready\": 1796453260517,\n      \"creator\": {\n        \"uid\": \"user_mara\",\n        \"username\": \"mara\"\n      },\n      \"meta\": {\n        \"githubCommitSha\": \"4444444444444444444444444444444444444444\",\n        \"githubCommitRef\": \"main\",\n        \"githubCommitMessage\": \"Fix the page\",\n        \"githubOrg\": \"tidewater\",\n        \"githubRepo\": \"tidewater-site\"\n      }\n    }\n  ],\n  \"pagination\": {\n    \"count\": 1,\n    \"next\": null,\n    \"prev\": null\n  }\n}\n",
+ "stderr": ""
+}

@@ -1,0 +1,6 @@
+{
+ "command": "vercel api /v9/projects/tidewater-blog --raw",
+ "status": 1,
+ "stdout": "",
+ "stderr": "Error: Not Found (404)\n"
+}

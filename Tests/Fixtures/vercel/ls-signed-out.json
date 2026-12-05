@@ -1,0 +1,6 @@
+{
+ "command": "vercel ls tidewater-site --json --limit 5",
+ "status": 1,
+ "stdout": "",
+ "stderr": "{\"status\": \"error\", \"reason\": \"login_required\", \"message\": \"You're not logged in.\", \"hint\": \"Run `vercel login`. It prints a URL and a code. A person opens the URL to approve the login. Or set VERCEL_TOKEN or pass --token, then retry. Create a token at https://vercel.com/account/tokens.\", \"retryable\": false, \"userActionRequired\": true, \"next\": [{\"command\": \"vercel login\", \"when\": \"To sign in; a person approves it in a browser\"}]}\n"
+}

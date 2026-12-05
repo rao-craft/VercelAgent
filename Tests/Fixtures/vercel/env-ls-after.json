@@ -1,0 +1,6 @@
+{
+ "command": "vercel env ls --json --project tidewater-site",
+ "status": 0,
+ "stdout": "{\n  \"envs\": [\n    {\n      \"key\": \"NEXT_PUBLIC_API_URL\",\n      \"type\": \"encrypted\",\n      \"visibility\": \"config\",\n      \"target\": [\n        \"production\",\n        \"preview\"\n      ],\n      \"gitBranch\": null,\n      \"configurationId\": null,\n      \"createdAt\": 1796453251295,\n      \"updatedAt\": 1796453251295\n    },\n    {\n      \"key\": \"API_TOKEN\",\n      \"type\": \"sensitive\",\n      \"visibility\": \"secret\",\n      \"target\": [\n        \"production\",\n        \"preview\"\n      ],\n      \"gitBranch\": null,\n      \"configurationId\": null,\n      \"createdAt\": 1796453266496,\n      \"updatedAt\": 1796453266496\n    },\n    {\n      \"key\": \"NEXT_PUBLIC_SITE_NAME\",\n      \"type\": \"encrypted\",\n      \"visibility\": \"config\",\n      \"target\": [\n        \"production\",\n        \"preview\"\n      ],\n      \"gitBranch\": null,\n      \"configurationId\": null,\n      \"createdAt\": 1796453266730,\n      \"updatedAt\": 1796453266730\n    }\n  ]\n}\n",
+ "stderr": ""
+}

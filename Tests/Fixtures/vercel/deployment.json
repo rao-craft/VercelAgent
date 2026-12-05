@@ -1,0 +1,6 @@
+{
+ "command": "vercel api /v13/deployments/dpl_fixed --raw",
+ "status": 0,
+ "stdout": "{\"id\": \"dpl_fixed\", \"url\": \"tidewater-site-fixed-tidewater.vercel.app\", \"name\": \"tidewater-site\", \"target\": \"production\", \"createdAt\": 1796453258517, \"buildingAt\": 1796453258717, \"ready\": 1796453260517, \"creator\": {\"uid\": \"user_mara\", \"username\": \"mara\"}, \"meta\": {\"githubCommitSha\": \"4444444444444444444444444444444444444444\", \"githubCommitRef\": \"main\", \"githubCommitMessage\": \"Fix the page\", \"githubOrg\": \"tidewater\", \"githubRepo\": \"tidewater-site\"}, \"readyState\": \"READY\", \"projectId\": \"prj_91e88231922dbc7d1e61cf65\", \"alias\": [\"tidewater-site.vercel.app\", \"tidewater-site.example\"], \"aliasAssigned\": true, \"inspectorUrl\": \"https://vercel.com/tidewater/tidewater-site/fixed\", \"team\": {\"id\": \"team_tidewater\", \"slug\": \"tidewater\"}, \"version\": 2}\n",
+ "stderr": ""
+}

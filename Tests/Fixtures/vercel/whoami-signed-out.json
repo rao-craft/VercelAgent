@@ -1,0 +1,6 @@
+{
+ "command": "vercel whoami --json",
+ "status": 1,
+ "stdout": "{\n  \"loggedIn\": false,\n  \"cliVersion\": \"68.6.0\",\n  \"linkedProject\": null\n}\n",
+ "stderr": ""
+}

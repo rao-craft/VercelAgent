@@ -1,0 +1,6 @@
+{
+ "command": "vercel logs --deployment dpl_again --query level:error --limit 5 --json",
+ "status": 0,
+ "stdout": "{\"type\": \"log\", \"data\": {\"timestamp\": 1796453271456, \"deploymentId\": \"dpl_again\", \"projectId\": \"prj_91e88231922dbc7d1e61cf65\", \"level\": \"error\", \"message\": \"Error: EROFS: read-only file system, open '/var/task/data/report.json'\", \"requestPath\": \"/api/report\", \"requestMethod\": \"GET\", \"statusCode\": 500, \"source\": \"function\", \"environment\": \"production\"}}\n{\"type\": \"summary\", \"recordsReturned\": 1, \"timeRange\": {\"start\": \"2026-12-05T06:17:51.685Z\", \"end\": \"2026-12-05T06:47:51.685Z\"}, \"pagination\": {\"hasMore\": false, \"next\": null}, \"excludedIntervals\": []}\n",
+ "stderr": ""
+}

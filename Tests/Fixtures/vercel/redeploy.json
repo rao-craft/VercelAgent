@@ -1,0 +1,6 @@
+{
+ "command": "vercel redeploy dpl_fixed --environment production --no-wait --json",
+ "status": 0,
+ "stdout": "{\"deployment\": {\"id\": \"dpl_again\", \"url\": \"tidewater-site-again-tidewater.vercel.app\", \"name\": \"tidewater-site\", \"projectId\": \"prj_91e88231922dbc7d1e61cf65\", \"target\": \"production\", \"readyState\": \"QUEUED\", \"inspectorUrl\": \"https://vercel.com/tidewater/tidewater-site/again\"}, \"outcome\": \"accepted\", \"next\": [{\"command\": \"vercel inspect dpl_again --wait\", \"argv\": [\"vercel\", \"inspect\", \"dpl_again\", \"--wait\"]}]}\n",
+ "stderr": ""
+}

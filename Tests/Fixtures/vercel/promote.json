@@ -1,0 +1,6 @@
+{
+ "command": "vercel promote dpl_preview --yes --json",
+ "status": 0,
+ "stdout": "{\"deployment\": {\"id\": \"dpl_promoted\", \"url\": \"tidewater-site-promoted-tidewater.vercel.app\", \"name\": \"tidewater-site\", \"projectId\": \"prj_91e88231922dbc7d1e61cf65\", \"target\": \"production\", \"readyState\": \"QUEUED\", \"inspectorUrl\": \"https://vercel.com/tidewater/tidewater-site/promoted\"}, \"outcome\": \"accepted\", \"next\": [{\"command\": \"vercel inspect dpl_promoted --wait\", \"argv\": [\"vercel\", \"inspect\", \"dpl_promoted\", \"--wait\"]}]}\n",
+ "stderr": ""
+}

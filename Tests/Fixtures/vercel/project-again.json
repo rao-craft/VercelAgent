@@ -1,0 +1,6 @@
+{
+ "command": "vercel api /v9/projects/tidewater-site --raw",
+ "status": 0,
+ "stdout": "{\"id\": \"prj_91e88231922dbc7d1e61cf65\", \"name\": \"tidewater-site\", \"accountId\": \"team_tidewater\", \"framework\": null, \"nodeVersion\": \"22.x\", \"outputDirectory\": \"public\", \"createdAt\": 1796453251295, \"updatedAt\": 1796453267957, \"link\": {\"type\": \"github\", \"org\": \"tidewater\", \"repo\": \"tidewater-site\", \"productionBranch\": \"main\", \"deployHooks\": []}, \"targets\": {\"production\": {\"id\": \"dpl_again\", \"alias\": [\"tidewater-site.vercel.app\", \"tidewater-site.example\"], \"url\": \"tidewater-site-again-tidewater.vercel.app\", \"readyState\": \"READY\"}}, \"latestDeployments\": [{\"id\": \"dpl_again\", \"url\": \"tidewater-site-again-tidewater.vercel.app\", \"readyState\": \"READY\", \"target\": \"production\", \"createdAt\": 1796453267957}, {\"id\": \"dpl_fixed\", \"url\": \"tidewater-site-fixed-tidewater.vercel.app\", \"readyState\": \"READY\", \"target\": \"production\", \"createdAt\": 1796453258517}, {\"id\": \"dpl_broken\", \"url\": \"tidewater-site-broken-tidewater.vercel.app\", \"readyState\": \"ERROR\", \"target\": \"production\", \"createdAt\": 1796453257811}]}\n",
+ "stderr": ""
+}

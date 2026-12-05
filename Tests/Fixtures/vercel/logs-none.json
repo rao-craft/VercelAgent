@@ -1,0 +1,6 @@
+{
+ "command": "vercel logs --deployment dpl_feature --query level:error --limit 20 --json",
+ "status": 0,
+ "stdout": "{\"type\": \"summary\", \"recordsReturned\": 0, \"timeRange\": {\"start\": \"2026-12-05T06:17:51.922Z\", \"end\": \"2026-12-05T06:47:51.922Z\"}, \"pagination\": {\"hasMore\": false, \"next\": null}, \"excludedIntervals\": []}\n",
+ "stderr": ""
+}

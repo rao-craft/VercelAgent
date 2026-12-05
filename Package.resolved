@@ -1,0 +1,15 @@
+{
+  "originHash" : "733e5e862dc0b7668c5c397030513055dbbb37faa60bdaa3bea126e1f1af6dcc",
+  "pins" : [
+    {
+      "identity" : "granite",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/riteshpakala/Granite.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "90de69e9604965aebcb7e8e021d5f9a78548eaf0"
+      }
+    }
+  ],
+  "version" : 3
+}

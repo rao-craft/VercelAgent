@@ -1,0 +1,6 @@
+{
+ "command": "what `vercel link` left in the folder",
+ "status": 0,
+ "stderr": "",
+ "stdout": "{\n \".vercel/project.json\": \"{\\\"projectId\\\": \\\"prj_91e88231922dbc7d1e61cf65\\\", \\\"orgId\\\": \\\"team_tidewater\\\", \\\"projectName\\\": \\\"tidewater-site\\\"}\",\n \".gitignore\": \".vercel\\n.env*\\n\",\n \".env.local\": \"# Created by Vercel CLI\\nVERCEL_OIDC_TOKEN=\\\"stand-in-oidc-not-a-token-91e88231\\\"\\n\"\n}"
+}

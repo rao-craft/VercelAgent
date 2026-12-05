@@ -1,0 +1,6 @@
+{
+ "command": "vercel inspect dpl_nothing --json",
+ "status": 1,
+ "stdout": "{\n  \"status\": \"error\",\n  \"reason\": \"internal_error\",\n  \"message\": \"Can't find the deployment \\\"dpl_nothing\\\" under the context \\\"tidewater\\\"\"\n}\n",
+ "stderr": ""
+}

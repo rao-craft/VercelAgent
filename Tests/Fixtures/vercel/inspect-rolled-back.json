@@ -1,0 +1,6 @@
+{
+ "command": "vercel inspect dpl_fixed --json",
+ "status": 0,
+ "stdout": "{\n  \"id\": \"dpl_fixed\",\n  \"name\": \"tidewater-site\",\n  \"url\": \"tidewater-site-fixed-tidewater.vercel.app\",\n  \"target\": \"production\",\n  \"readyState\": \"READY\",\n  \"createdAt\": 1796453258517,\n  \"duration\": {\n    \"timeToReady\": 2000\n  },\n  \"aliases\": [\n    \"tidewater-site.vercel.app\",\n    \"tidewater-site.example\"\n  ],\n  \"builds\": [\n    {\n      \"id\": \"bld_f4d61bdb2c3c\",\n      \"entrypoint\": \".\",\n      \"readyState\": \"READY\",\n      \"createdAt\": 1796453258517,\n      \"readyStateAt\": 1796453260517,\n      \"output\": [\n        {\n          \"type\": \"lambda\",\n          \"path\": \"api/health\",\n          \"size\": 1048576,\n          \"lambda\": {\n            \"deployedTo\": [\n              \"iad1\"\n            ]\n          }\n        }\n      ]\n    }\n  ],\n  \"contextName\": \"tidewater\"\n}\n",
+ "stderr": ""
+}

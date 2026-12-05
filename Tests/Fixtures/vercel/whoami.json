@@ -1,0 +1,6 @@
+{
+ "command": "vercel whoami --json",
+ "status": 0,
+ "stdout": "{\n  \"team\": {\n    \"id\": \"team_tidewater\",\n    \"slug\": \"tidewater\",\n    \"name\": \"Tidewater\",\n    \"plan\": \"pro\",\n    \"role\": \"OWNER\"\n  },\n  \"plan\": \"pro\",\n  \"username\": \"mara\",\n  \"email\": \"mara@example.invalid\",\n  \"name\": \"Mara Tide\",\n  \"teams\": [\n    {\n      \"id\": \"team_tidewater\",\n      \"slug\": \"tidewater\",\n      \"name\": \"Tidewater\",\n      \"role\": \"OWNER\"\n    },\n    {\n      \"id\": \"team_quill_press\",\n      \"slug\": \"quill-press\",\n      \"name\": \"Quill Press\",\n      \"role\": \"OWNER\"\n    }\n  ],\n  \"linkedProject\": null,\n  \"cliVersion\": \"68.6.0\"\n}\n",
+ "stderr": ""
+}

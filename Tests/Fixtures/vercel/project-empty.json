@@ -1,0 +1,6 @@
+{
+ "command": "vercel api /v9/projects/tidewater-site --raw",
+ "status": 0,
+ "stdout": "{\"id\": \"prj_91e88231922dbc7d1e61cf65\", \"name\": \"tidewater-site\", \"accountId\": \"team_tidewater\", \"framework\": null, \"nodeVersion\": \"22.x\", \"outputDirectory\": \"public\", \"createdAt\": 1796453251295, \"updatedAt\": 1796453251295, \"link\": {\"type\": \"github\", \"org\": \"tidewater\", \"repo\": \"tidewater-site\", \"productionBranch\": \"main\", \"deployHooks\": []}, \"targets\": {}, \"latestDeployments\": []}\n",
+ "stderr": ""
+}

@@ -1,0 +1,6 @@
+{
+ "command": "vercel ls tidewater-site --json --limit 5",
+ "status": 0,
+ "stdout": "{\n  \"contextName\": \"tidewater\",\n  \"deployments\": [],\n  \"pagination\": {\n    \"count\": 0,\n    \"next\": null,\n    \"prev\": null\n  }\n}\n",
+ "stderr": ""
+}
