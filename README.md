@@ -34,7 +34,9 @@ model may call it when a request is about a site on Vercel.
   secret. The rule lives in the agent, so every project has it.
 - **A link that leaves your files alone.** `vercel link` writes a token line into `.env.local` and `.env*` into
   `.gitignore`. `link` puts both back as they were, and never makes a project you did not ask for.
-- **Previews by default.** `deploy` sends the folder as a preview; production only when the call says so.
+- **Previews by default.** `deploy` sends the folder as a preview; production only when the call says so. Vercel
+  makes a project's first deployment production whatever it is told, so that first one is refused as a preview
+  and made only when the call says `production: true`.
 - **Your word for what cannot be taken back.** `promote`, `rollback`, pointing a domain and removing a variable run
   only when your own request asks for it. A model cannot decide it for you.
 - **Every act read back.** An acting answer says what was asked for, what Vercel shows was made, and what could only

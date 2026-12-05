@@ -6,12 +6,12 @@ import XCTest
 
 /// The real agent against the real Vercel, as whoever is signed in to the CLI on this Mac. Gated: `VERCEL_LIVE=1`.
 ///
-/// PIN: IT MAKES SOMETHING REAL AND LEAVES IT. One new project, `craft-parity-<stamp>`, with one deployment of one
-/// file, in the signed-in person's team (`VERCEL_LIVE_TEAM` says which when there are several). Nothing is deleted:
+/// PIN: IT MAKES SOMETHING REAL, PUBLIC, AND LEAVES IT. One new project, `craft-parity-<stamp>`, with one production
+/// deployment of one file (a new project's first deployment is production: its address answers anyone), in the signed-in person's team (`VERCEL_LIVE_TEAM` says which when there are several). Nothing is deleted:
 /// the run prints the project's name and the command that removes it, for the person to run.
 /// It is skipped, and says why, when nobody is signed in or the stored login is no longer valid.
 final class VercelLiveTests: XCTestCase {
-    func testASignedInPersonCanLinkDeployWatchAndInspectAPreview() async throws {
+    func testASignedInPersonCanLinkDeployWatchAndInspect() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["VERCEL_LIVE"] == "1",
                           "set VERCEL_LIVE=1 to run against the real Vercel: it makes one project named craft-parity-<stamp> and leaves it")
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("vercel-live-\(UUID().uuidString.prefix(8))", isDirectory: true)
@@ -61,14 +61,21 @@ final class VercelLiveTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: site.appendingPathComponent(".env.local").path), "the token line linking writes is put back")
         XCTAssertEqual(try String(contentsOf: site.appendingPathComponent(".gitignore"), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines), ".vercel")
 
-        // One file, sent as a preview and watched to its end. Vercel sends a new project's first deployment to
-        // production whatever was asked: that is said as a problem, and is not a failure of this run.
-        let deployed = try await call(["action": "deploy"], phase: .craft)
+        // A new project's first deployment is production whatever the CLI is told, so a preview of it is refused
+        // before anything is sent, and the first deployment is made by a call that says so.
+        do {
+            _ = try await call(["action": "deploy"], phase: .craft)
+            XCTFail("a preview of a project with no deployment was sent")
+        } catch {
+            XCTAssertEqual(AgentRefusal.of(error)?.kind, .call)
+        }
+        let deployed = try await call(["action": "deploy", "production": true], phase: .craft)
         print("deployed: \(deployed.facts.deployment?.id ?? "?") (\(deployed.facts.deployment?.target ?? "?")), \(deployed.facts.deployment?.state ?? "?"), \(deployed.facts.live?.address ?? "no address")")
         for problem in deployed.problems { print("  problem (\(problem.kind)): \(problem.text)") }
         XCTAssertEqual(deployed.facts.deployment?.state, "READY")
+        XCTAssertEqual(deployed.facts.deployment?.target, "production")
         XCTAssertEqual(deployed.made.count, 1)
-        XCTAssertTrue(deployed.problems.allSatisfy { ["target", "live", "health"].contains($0.kind) }, "\(deployed.problems)")
+        XCTAssertTrue(deployed.problems.allSatisfy { ["live", "health"].contains($0.kind) }, "\(deployed.problems)")
         let id = try XCTUnwrap(deployed.facts.deployment?.id)
 
         let watched = try await call(["action": "watch", "deployment": id], phase: .test)

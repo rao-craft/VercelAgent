@@ -109,16 +109,24 @@ answers the route with each variable's type and keeps it in the host's folder; `
 comes back refused as `call` with its plan step; with no CLI and no npx on the PATH, a call comes back refused as
 `device` with the install line.
 
-### The real Vercel (`VERCEL_LIVE`): written, not run
+### The real Vercel (`VERCEL_LIVE`): run once
 
-`testASignedInPersonCanLinkDeployWatchAndInspectAPreview` has not been run. It acts as whoever is signed in to the
-CLI: it makes one project, `craft-parity-<stamp>`, with one preview deployment of one file, watches it to ready,
-inspects it and lists it, and never deploys to production. It deletes nothing: it prints the project's name and the
-line that removes it (`vercel project rm craft-parity-<stamp> --scope <team>`). `VERCEL_LIVE_TEAM` says which team
-when the person has several. It is skipped, and says why, when nobody is signed in.
+*2026-12-05*, CLI 68 through `npx`: passed in 24 s. As whoever is signed in to the CLI it made one project,
+`craft-parity-<stamp>`, linked a one-file folder to it (the folder got `.vercel` and a one-line `.gitignore`, and no
+`.env.local`), deployed the file, watched the deployment to ready, asked its address (200), inspected it and read
+where the folder stands. It deleted nothing: it printed the project's name and the line that removes it
+(`vercel project rm craft-parity-<stamp> --scope <team>`). `VERCEL_LIVE_TEAM` says which team when the person has
+several. It is skipped, and says why, when nobody is signed in.
 
-Until it has run, these are read from the CLI's source and not seen: every JSON shape above, what `link --yes`
-answers for a project in another team, and what a linked project with no deployment answers to `ls`.
+What that run showed: the call asked for a preview and Vercel made the project's first deployment production, at the
+project's public address. The agent said so as a problem, after the fact. `deploy` now refuses a preview of a
+project with no production deployment before the CLI runs, and the first deployment is made only by a call that
+says `production: true`. The live test was rewritten to that rule (the refusal, then `production: true`) and has
+not been run again in that form: a second run makes a second public project.
+
+Seen in that run: `whoami`, `link --yes --project` for a new project, `deploy`, `inspect`, the project record and
+`ls`. Still read from the CLI's source and not seen: `env`, `redeploy`, `promote`, `rollback`, `alias`, `logs`, and
+what `link --yes` answers for a project in another team.
 
 ## What past sessions asked of Vercel
 

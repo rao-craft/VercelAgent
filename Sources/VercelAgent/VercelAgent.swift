@@ -109,7 +109,8 @@ public struct VercelAgent: GraniteAgentPackage {
         `create: true`; `env-set` sets `name` for `targets` (production and preview when left out) with the type its \
         name needs, then redeploys production and checks the health route; `redeploy` builds a deployment again; \
         `retrigger` pushes an empty commit when a push made no deployment; `deploy` sends the folder as a preview, to \
-        production only with `production: true`. \
+        production only with `production: true`; a project's first deployment is always production, so it is made only \
+        with `production: true`. \
         In a question and while a plan is written it only looks: an acting call there is refused with the plan step \
         that would do it, so put that step in the plan. \
         A value never rides a call. Give `from`, a file that holds it (`{"action": "env-set", "name": \

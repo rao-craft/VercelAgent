@@ -133,6 +133,17 @@ final class PhaseTests: XCTestCase {
         }
     }
 
+    func testAWordSaidAsAThingNotToDoDoesNotAsk() {
+        XCTAssertNotNil(Words.refusal(for: .promote, ask: "Do not promote this one.", name: nil, domain: nil))
+        XCTAssertNotNil(Words.refusal(for: .promote, ask: "check the preview, don't promote it yet", name: nil, domain: nil))
+        XCTAssertNotNil(Words.refusal(for: .rollback, ask: "fix it forward without rolling back", name: nil, domain: nil))
+        XCTAssertNotNil(Words.refusal(for: .rollback, ask: "I said not to roll back", name: nil, domain: nil))
+        XCTAssertNotNil(Words.refusal(for: .envRm, ask: "never delete API_TOKEN", name: "API_TOKEN", domain: nil))
+        XCTAssertNil(Words.refusal(for: .promote, ask: "Don't roll back: promote the preview.", name: nil, domain: nil), "the other one is asked for")
+        XCTAssertNil(Words.refusal(for: .rollback, ask: "It is not ready, roll it back", name: nil, domain: nil), "a `not` about something else")
+        XCTAssertNil(Words.refusal(for: .envRm, ask: "take API_TOKEN out? yes: get rid of API_TOKEN", name: "API_TOKEN", domain: nil))
+    }
+
     // MARK: Fields
 
     func testAMissingFieldIsACallRefusalThatSaysWhichAndNothingRuns() async {

@@ -242,6 +242,13 @@ extension VercelWork {
             throw VercelError.call("The folder is linked to `\(link.projectName ?? link.projectId)` and the call names `\(project)`: `deploy` sends the folder to the project it is linked to. `link` it to `\(project)` first, or leave `project` out.")
         }
         let wanted = request.production == true ? "production" : "preview"
+        // PIN: A PROJECT'S FIRST DEPLOYMENT IS PRODUCTION, whatever the CLI is told: its address is public at once.
+        // Outward needs the call to say so, so a preview of a project that has no deployment yet is refused before
+        // the CLI runs, and the first deployment is made only by a call that says `production: true`.
+        if request.production != true, let project = route.project ?? link.projectName,
+           try await record(project, team: route.team).targets?.production?.id == nil {
+            throw VercelError.call("`\(project)` has no production deployment yet, and Vercel sends a project's first deployment to production whatever is asked: its address is public at once. Nothing was sent. Say `production: true` to make that first deployment, or push to the repository the project builds from.")
+        }
         out.expected = [VercelExpected(.deployment, wanted)]
         run.note("vercel: deploying the folder as \(wanted)")
         let changed = try await cli.deploy(production: request.production == true, project: nil, scope: route.team)

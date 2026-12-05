@@ -455,7 +455,7 @@ final class ActsTests: XCTestCase {
     func testDeploySendsAPreviewAndWatchesIt() async throws {
         let world = World()
         world.link()
-        world.runner.recorded("deploy", "inspect-preview")
+        world.runner.recorded("project", "deploy", "inspect-preview")
         world.live(at: "https://tidewater-site-preview-tidewater.vercel.app")
         let outcome = try await world.call(.deploy, moment: .craft)
         XCTAssertTrue(world.runner.vercel.contains("vercel deploy --yes --no-wait --json"), "no `--prod`")
@@ -480,10 +480,20 @@ final class ActsTests: XCTestCase {
         XCTAssertFalse(world.runner.vercel.contains("vercel deploy --yes --no-wait --json"))
     }
 
-    func testAFirstDeploymentThatVercelMadeProductionIsSaidAsAProblem() async throws {
+    func testAPreviewOfAProjectWithNoProductionDeploymentIsRefusedBeforeTheCLIRuns() async {
         let world = World()
         world.link()
-        world.runner.recorded("deploy")
+        world.runner.recorded("project-empty")
+        guard case .call(let reasons)? = await world.refusal(.deploy, moment: .craft) else { return XCTFail("not a call refusal") }
+        XCTAssertTrue(reasons[0].contains("first deployment to production"), reasons[0])
+        XCTAssertTrue(reasons[0].contains("`production: true`"), reasons[0])
+        XCTAssertFalse(world.runner.vercel.contains { $0.hasPrefix("vercel deploy") }, "nothing was sent")
+    }
+
+    func testADeploymentThatVercelMadeProductionIsSaidAsAProblem() async throws {
+        let world = World()
+        world.link()
+        world.runner.recorded("project", "deploy")
         world.runner.on("vercel inspect dpl_preview --json", World.recorded("inspect-promoted", "dpl_promoted", as: "dpl_preview"))
         world.live()
         let outcome = try await world.call(.deploy)
