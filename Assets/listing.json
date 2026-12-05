@@ -1,0 +1,19 @@
+{
+  "name": "Vercel",
+  "tagline": "A site on Vercel, looked after in any phase of a turn: whether the last push is live, why a build failed, a variable set from a file with the type its name needs, a preview deployed, and every act read back.",
+  "category": "developer",
+  "keywords": [
+    "vercel",
+    "deploy",
+    "deployment",
+    "hosting",
+    "preview",
+    "environment variables",
+    "logs",
+    "health check"
+  ],
+  "platforms": [
+    "macOS 26"
+  ],
+  "license": "MIT"
+}
