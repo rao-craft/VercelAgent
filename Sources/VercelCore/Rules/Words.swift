@@ -27,6 +27,14 @@ public enum Words {
         }
     }
 
+    /// Whether the person's own message asks to be told once something is live, rather than where it stands: "let me
+    /// know when it is live", "wait until it is ready", "watch the deploy", "tell me once it's up". "Is the last push
+    /// live yet?" asks where it stands, and "don't wait for it" asks for no wait.
+    public static func asksToWait(_ ask: String?) -> Bool {
+        asks(words((ask ?? "").lowercased()), ["wait", "watch", "until", "till", "notif"],
+             phrases: [["let", "me", "know"], ["tell", "me", "when"], ["tell", "me", "once"], ["ping", "me"]])
+    }
+
     /// The ask's words, lowercased: letters and digits, so "don't" is `don`, `t`.
     static func words(_ lower: String) -> [String] {
         lower.split { !($0.isLetter || $0.isNumber) }.map(String.init)

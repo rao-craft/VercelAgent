@@ -14,7 +14,7 @@ VERCEL_BUILD=1 swift test --filter VercelBuildTests                     # instal
 VERCEL_LIVE=1 swift test --filter VercelLiveTests                       # the real Vercel: it makes one project and leaves it (gated; see below)
 ```
 
-149 tests: 133 in `VercelCoreTests`, 13 in `VercelAgentTests`, and the three gated ones, skipped unless asked for.
+154 tests: 138 in `VercelCoreTests`, 13 in `VercelAgentTests`, and the three gated ones, skipped unless asked for.
 
 What it pins:
 
@@ -40,7 +40,9 @@ What it pins:
 - **The watch** (`WatchTests`), on a clock the test owns: queued, building, ready, with how long it waited; the live
   address and health route asked once it is ready; ready and answering 500, with its runtime error; a health route
   that is not there, asked for and not; a failed build with its log's end; a commit never pushed; a pushed commit
-  with no deployment after its window; a limit that runs out; a deployment named outright.
+  with no deployment after its window; a limit that runs out; a deployment named outright; a watch made while a
+  question gathers its answer saying where the deployment stands at once, and waiting only when the person's words
+  ask to be told once it is live.
 - **Acts** (`ActsTests`): for each of `link`, `env-set`, `redeploy`, `retrigger`, `deploy`, `promote`, `rollback`,
   `alias` and `env-rm`, the commands run in their order, what the answer says was expected and made, and the problem
   when the read-back does not show it. `link` leaving `.gitignore` and `.env.local` as they were (present, absent,

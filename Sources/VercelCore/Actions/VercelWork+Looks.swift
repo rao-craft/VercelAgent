@@ -114,13 +114,17 @@ extension VercelWork {
     /// A deployment watched to its end; then, ready, asked from outside, and failed, its log read.
     @discardableResult
     func watched(_ deployment: String, team: String?, from row: DeploymentFact? = nil, into out: inout VercelOutcome) async throws -> InspectRecord {
-        let (record, waited, timedOut) = try await watcher.settle(deployment, scope: team, seconds: seconds)
+        let (record, waited, timedOut) = try await watcher.settle(deployment, scope: team, seconds: answersAtOnce ? 0 : seconds)
         var said = fact(record)
         said.commit = row?.commit
         said.branch = row?.branch
         out.facts.deployment = said
         out.facts.waited = Int(waited.rounded())
         let state = said.state
+        if timedOut, answersAtOnce {
+            out.notes.append("\(record.id) is \(state.lowercased()), so it is not live yet. Asked while the turn gathers its answer, a watch says where the deployment stands and does not wait: waiting for it to finish is a build's work, or the person's to ask for (\"tell me once it is live\").")
+            return record
+        }
         if timedOut {
             out.problems.append(VercelProblem("timeout", "\(record.id) is still \(state.lowercased()) after \(Int(seconds)) seconds: call `watch` again with `deployment`, or give more `seconds`."))
             return record
@@ -156,6 +160,16 @@ extension VercelWork {
         return [record.level, request.isEmpty ? nil : request, record.message].compactMap { $0 }.joined(separator: " | ")
     }
 
+    /// Whether a watch says where the deployment stands at once, without waiting: called while the turn gathers what its
+    /// answer stands on, unless the person's own message asks to be told once it is live (`Words.asksToWait`).
+    ///
+    /// PIN: A QUESTION'S WATCH DOES NOT WAIT (2026-12-06, parity G77). Asked "Is the last push live yet?" while the
+    /// deployment was building, a turn called `status`, which said so, then `watch` three times at 300 seconds each,
+    /// and was cut at 905 s with no answer. In a question a deployment still building is the answer, and waiting for it
+    /// is a build's work. The call's `seconds` say how long to wait where waiting is the work; whether it is, in a
+    /// question, is the person's to say, as the moment reads it, not a field the model filled.
+    var answersAtOnce: Bool { request.moment == .sourcing && !Words.asksToWait(request.ask) }
+
     /// The commit's deployment watched until it is ready or failed: the check that a push went live.
     func watch() async throws -> VercelOutcome {
         var out = outcome()
@@ -177,6 +191,10 @@ extension VercelWork {
             out.facts.pushed = pushed
             if pushed == false {
                 out.problems.append(VercelProblem("not-pushed", "Commit \(Self.short(commit)) is on no remote branch, so no push has asked Vercel for a deployment: push it, then `watch` again."))
+                return out
+            }
+            if answersAtOnce {
+                out.notes.append("No deployment of \(Self.short(commit)) is there yet: a push takes a moment to become one, so it is not live. Asked while the turn gathers its answer, a watch does not wait for it: that is a build's work, or the person's to ask for.")
                 return out
             }
             let window = min(seconds, 90)

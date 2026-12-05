@@ -66,6 +66,52 @@ final class WatchTests: XCTestCase {
         XCTAssertTrue(world.http.asked.isEmpty)
     }
 
+    /// PIN: a watch made while a question gathers its answer says where the deployment stands at once (2026-12-06,
+    /// parity G77): a deployment still building is the answer to "is it live yet?", and waiting for it is a build's
+    /// work. The call's `seconds` do not make it wait there; the person's own words do.
+    func testWhileAQuestionGathersAWatchSaysWhereItStandsAtOnce() async throws {
+        let world = world()
+        world.runner.recorded("ls-commit")
+        world.runner.on("vercel inspect dpl_fixed --json", Self.building)
+        let outcome = try await world.call(.watch, moment: .sourcing, ask: "Is the last push live yet?") { $0.seconds = 300 }
+        XCTAssertTrue(world.clock.sleeps.isEmpty, "no wait: \(world.clock.sleeps)")
+        XCTAssertEqual(outcome.facts.deployment?.state, "BUILDING")
+        XCTAssertEqual(outcome.facts.waited, 0)
+        XCTAssertTrue(outcome.problems.isEmpty, "where it stands is the answer, not a timeout: \(outcome.problems)")
+        let said = outcome.notes.joined(separator: "\n")
+        XCTAssertTrue(said.contains("dpl_fixed is building, so it is not live yet"), said)
+        XCTAssertTrue(said.contains("waiting for it to finish is a build's work"), said)
+        XCTAssertTrue(world.http.asked.isEmpty)
+    }
+
+    /// Asked to be told once it is live, a question's watch waits as a build's does; told not to wait, it does not.
+    func testAPersonWhoAsksToBeToldOnceItIsLiveIsWaitedFor() async throws {
+        let world = world()
+        world.runner.recorded("ls-commit")
+        world.runner.on("vercel inspect dpl_fixed --json", Self.building, Self.building, Recorded.result("inspect-fixed"))
+        world.live()
+        let outcome = try await world.call(.watch, moment: .sourcing, ask: "Let me know when the last push is live.")
+        XCTAssertEqual(world.clock.sleeps, [5, 5])
+        XCTAssertEqual(outcome.facts.deployment?.state, "READY")
+        for ask in ["Is it live yet? Don't wait for it.", "is the site live"] {
+            XCTAssertFalse(Words.asksToWait(ask), ask)
+        }
+        for ask in ["Wait until it is live and tell me", "watch the deploy", "tell me once it's up"] {
+            XCTAssertTrue(Words.asksToWait(ask), ask)
+        }
+    }
+
+    /// In a question, a push that has not become a deployment yet is said at once too; in the work it is waited for.
+    func testWhileAQuestionGathersAPushWithNoDeploymentYetIsSaidAtOnce() async throws {
+        let head = String(repeating: "9", count: 40)
+        let world = world(head: head)
+        world.runner.recorded("ls-none")
+        let outcome = try await world.call(.watch, moment: .sourcing, ask: "Is the last push live yet?")
+        XCTAssertTrue(world.clock.sleeps.isEmpty)
+        XCTAssertTrue(outcome.problems.isEmpty, "\(outcome.problems)")
+        XCTAssertTrue(outcome.notes.joined().contains("No deployment of 9999999 is there yet"), outcome.notes.joined())
+    }
+
     func testTheLimitIsTenMinutesWhenTheCallGivesNone() async throws {
         let world = world()
         world.runner.recorded("ls-commit")

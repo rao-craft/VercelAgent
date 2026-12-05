@@ -103,6 +103,13 @@ Every call starts with `vercel whoami --json`. When nobody is signed in, nothing
    every 5 seconds for 90 seconds (or `seconds`, when shorter), then said (`no-deployment`, naming `retrigger`).
 4. The deployment is read every 5 seconds until it is no longer queued, initializing or building, or until `seconds`
    have gone (`timeout`).
+   Called while the turn gathers its answer (`sourcing`), the watch reads once and answers where the deployment stands:
+   one still building, or a push that has not become a deployment yet, is said in `notes` as not live yet, with no
+   problem, since in a question that is the answer and waiting is a build's work. It waits as in 3 and 4 only when the
+   person's own message asks to be told once it is live ("let me know when", "wait until", "watch", "tell me once";
+   not when it says not to wait). The call's `seconds` do not make it wait there: whether waiting is the work is the
+   person's to say. Asked "Is the last push live yet?", a turn that watched three times at 300 seconds was cut at 905 s
+   with no answer (parity G77, 2026-12-05).
 5. Ready: the live address is asked from outside, with no cookies and no login (a production deployment at its first
    alias, a preview at its own address), then the health route. What each answered is in `live`. A status of 400 or
    more at the address, 500 or more at the health route, or 400 or more at a health route the call named, is a

@@ -100,7 +100,9 @@ public struct VercelAgent: GraniteAgentPackage {
         address answers 500 is not live, and `log` then holds the runtime error. \
         Asked whether a push already made is live, `status` (or a call with no `action`) is the answer: it says the \
         head commit's deployment and its state as they are now. A deployment still building is not live yet, and \
-        saying so is the answer; `watch` waits for it to end, which can take as long as the build does. \
+        saying so is the answer; `watch` waits for it to end, which can take as long as the build does. Called while \
+        the turn gathers its answer, `watch` says where the deployment stands at once and does not wait, unless the \
+        person's own message asks to be told once it is live. \
         The looks run in any phase and change nothing: `whoami`; `status`; `route`; `watch` (`commit` or \
         `deployment` for another than the head, `seconds` for longer than ten minutes, `path` for a health route \
         other than /api/health); `inspect` (state, commit, each function's size); `logs` (a failed build's log, or a \
