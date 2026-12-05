@@ -26,10 +26,13 @@ final class VercelStandTests: XCTestCase {
         // The stand's own environment, taken as this process's: the agent and everything it starts live in it.
         let said = try Self.run("/usr/bin/python3", ["-I", "-c", "import sys, json; sys.path.insert(0, sys.argv[1]); import standenv; print(json.dumps(standenv.environment(sys.argv[2])))", stand, state.path])
         let environment = try JSONDecoder().decode([String: String].self, from: Data(said.utf8))
+        // A run finds the tools the stand builds outside its own folder (`standenv.tools()`: launchers and compiled
+        // programs, no source), so the `vercel` on the PATH is in that folder, not in the stand's own bin/.
+        let built = try Self.run("/usr/bin/python3", ["-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import standenv; print(standenv.tools())", stand]).trimmingCharacters(in: .whitespacesAndNewlines)
         let before = ProcessInfo.processInfo.environment
         for (key, value) in environment where before[key] != value { setenv(key, value, 1) }
         for key in before.keys where environment[key] == nil { unsetenv(key) }
-        XCTAssertEqual(ToolFinder().find("vercel"), stand + "/bin/vercel", "the stand-in is the `vercel` the agent finds")
+        XCTAssertEqual(ToolFinder().find("vercel"), built + "/bin/vercel", "the stand-in is the `vercel` the agent finds")
         XCTAssertTrue(ProcessInfo.processInfo.environment["STAND_STATE"]?.hasSuffix("/" + root.lastPathComponent + "/state") == true, "the run's own state folder")
 
         _ = try Self.run("/usr/bin/python3", ["-I", stand + "/lib/stand_vercel.py", "seed", stand + "/seeds/example-vercel.json"])
