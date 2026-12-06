@@ -90,6 +90,10 @@ model may call it when a request is about a site on Vercel.
   written into your project except a link you asked for.
 - **Refusals that name their fix.** No CLI: `setup`, or what to install. Not signed in: `login`. Vercel out of reach:
   try again. A call it cannot honour: what to change.
+- **It says what each action does, as data.** Each action is declared to the host from the agent's own tables: whether
+  it only looks or changes something, the phase it is the default in, the fields it reads and requires, what it makes
+  and the keys its answer gives, and the prefixes that make a variable public. The host shows that to its model, and
+  every answer is held to it.
 - **Online only.** `vercel` says it needs the internet. While your Mac is offline Craft leaves it out of the turn.
 
 ## Get it

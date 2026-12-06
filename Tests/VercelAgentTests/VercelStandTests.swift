@@ -193,11 +193,16 @@ final class VercelStandTests: XCTestCase {
         let log2 = try String(contentsOf: state.appendingPathComponent("calls.ndjson"), encoding: .utf8)
         let kept = (try? String(contentsOf: support.appendingPathComponent("routes.json"), encoding: .utf8)) ?? ""
         for (what, text) in [("an answer or a refusal", answers.joined(separator: "\n")), ("a note", notes.all.joined(separator: "\n")), ("the stand's log of every call", log2),
-                             ("the stand's state", (try? String(contentsOf: state.appendingPathComponent("vercel.json"), encoding: .utf8)) ?? ""), ("the kept routes", kept)] {
+                             ("the kept routes", kept)] {
             XCTAssertFalse(text.contains(Self.value), "the variable's value is in \(what)")
             XCTAssertFalse(text.contains(Self.token), "the secret's value is in \(what)")
             XCTAssertFalse(text.contains("harbor-7f3a9c"), "a part of the value is in \(what)")
         }
+        // The host keeps a value that is not sensitive as itself, as Vercel does for `env pull` and its builds; a
+        // sensitive one only as its hash and length. So the stand's state may hold the public variable, never the secret.
+        let host = (try? String(contentsOf: state.appendingPathComponent("vercel.json"), encoding: .utf8)) ?? ""
+        XCTAssertFalse(host.contains(Self.token), "the secret's value is in the stand's state")
+        XCTAssertFalse(host.contains("tide-secret"), "a part of the secret is in the stand's state")
         XCTAssertTrue(log2.contains("\"env add\""), "the stand-in was what ran")
         XCTAssertTrue(kept.contains("tidewater-site"))
         XCTAssertFalse(notes.all.isEmpty, "the host is told as it goes")

@@ -167,4 +167,37 @@ final class PhaseTests: XCTestCase {
         XCTAssertTrue(Fields.problems(.link, VercelRequest()).contains { $0.contains("came with none") })
         XCTAssertTrue(Fields.problems(.watch, VercelRequest(seconds: 600, directory: "/x")).isEmpty)
     }
+
+    /// The fields an action requires are refused from the one table the agent declares, each in its own words.
+    func testEachFieldAnActionRequiresIsRefusedFromItsTable() {
+        for action in VercelAction.allCases {
+            let said = Fields.problems(action, VercelRequest(directory: "/x")).filter { $0.contains(" needs `") }
+            XCTAssertEqual(said, action.required.map { "`\(action.rawValue)` needs `\($0.key.rawValue)`: \($0.value)" }, action.rawValue)
+            XCTAssertTrue(action.required.allSatisfy { action.reads.contains($0.key) }, "\(action.rawValue) reads every field it requires")
+        }
+        XCTAssertEqual(Fields.problems(.envRm, VercelRequest(name: "API_TOKEN", directory: "/x")), [])
+    }
+
+    /// The run hands an action only the fields it reads: one it does not read neither steers it nor is refused, and the
+    /// plan step it would be says only what it reads.
+    func testAnActionIsHandedOnlyTheFieldsItReads() async throws {
+        let full = VercelRequest(action: .whoami, project: "p", team: "t", commit: "c", deployment: "d", name: "N", targets: ["preview"], from: "f",
+                                 production: true, path: "/h", domain: "example.com", limit: 3, seconds: 9, create: true, directory: "/x", ask: "a",
+                                 moment: .craft, support: "/s")
+        for action in VercelAction.allCases {
+            let read = full.reading(action.reads)
+            XCTAssertEqual(VercelField.allCases.filter(read.gives), action.reads, action.rawValue)
+            XCTAssertEqual(read.reading(VercelField.allCases), read, "what the host said, and the action, stay: \(action.rawValue)")
+            XCTAssertEqual(full.reading([]), VercelRequest(action: .whoami, directory: "/x", ask: "a", moment: .craft, support: "/s"))
+        }
+        let world = World()
+        let who = try await world.call(.whoami) { $0.limit = 500; $0.seconds = 1; $0.targets = ["staging"] }
+        XCTAssertEqual(who.facts.user, "mara", "`whoami` reads no field, so none it was given is wrong")
+        guard case .call(let reasons)? = await World().refusal(.list, { $0.limit = 500 }) else { return XCTFail("`list` reads `limit`") }
+        XCTAssertEqual(reasons, ["`limit` is 500: give 1 to 100."])
+        guard case .call(let planned)? = await World().refusal(.link, moment: .strategizing, { $0.project = "tidewater-site"; $0.name = "API_TOKEN"; $0.limit = 3 }) else {
+            return XCTFail("an act while a plan is written")
+        }
+        XCTAssertTrue(planned[0].contains("`vercel` with {\"action\": \"link\", \"project\": \"tidewater-site\"}\""), planned[0])
+    }
 }

@@ -44,7 +44,7 @@ final class VercelAgentTests: XCTestCase {
         XCTAssertEqual(vercel.module, "VercelAgent")
         XCTAssertEqual(vercel.summary, VercelAgent.summary)
         XCTAssertEqual(vercel.lanes, 2)
-        XCTAssertEqual(vercel.makes.map(\.kind), ["link", "deployment", "env", "commit", "alias", "cli", "login"])
+        XCTAssertEqual(vercel.makes.map(\.kind), ["link", "deployment", "env", "commit", "alias", "cli"])
         XCTAssertEqual(Set(vercel.makes.map(\.kind)), Set(VercelMade.Kind.allCases.map(\.rawValue)), "every kind the core makes is declared")
     }
 
@@ -251,7 +251,6 @@ final class VercelAgentTests: XCTestCase {
         var started = VercelOutcome(.login)
         started.interactions = [.signin(url: "https://vercel.com/oauth/device?user_code=WDJB-MJHT", code: "WDJB-MJHT")]
         var asked = VercelOutcome(.login)
-        asked.expected = [VercelExpected(.login, "vercel")]
         asked.interactions = [.token]
         asked.problems = [VercelProblem("login", "x")]
         var installed = VercelOutcome(.setup)

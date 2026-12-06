@@ -5,7 +5,7 @@ import Foundation
 /// whole of it runs in tests on recorded outputs and stand-ins.
 ///
 /// The order is fixed:
-/// 1. The action: the call's, else its moment's.
+/// 1. The action: the call's, else its moment's. It is handed only the fields it reads (`VercelAction.reads`).
 /// 2. What can be refused without asking Vercel anything: an acting call where nothing may change, a destructive one
 ///    the person's words do not ask for, a missing field.
 /// 3. `setup` and `login`, which are about this Mac's CLI and run before anything asks who is signed in.
@@ -61,8 +61,9 @@ public struct VercelRun: Sendable {
         }
     }
 
-    func perform(_ request: VercelRequest) async throws -> VercelOutcome {
-        let action = request.resolved
+    func perform(_ asked: VercelRequest) async throws -> VercelOutcome {
+        let action = asked.resolved
+        let request = asked.reading(action.reads)
         if let moment = request.moment, moment.quiet, action.acts {
             throw VercelError.call("`\(action.rawValue)` changes something, and \(moment.said), where this agent only looks. Nothing was done. Put it in the plan as a step: \"\(PlanStep.text(action, request))\", then make the call when the plan is carried out.")
         }
@@ -108,7 +109,8 @@ public struct VercelRun: Sendable {
     }
 }
 
-/// What a call's fields must say before anything is run, each as a sentence with its fix.
+/// What a call's fields must say before anything is run, each as a sentence with its fix: in range, a name a variable
+/// can have, and every field its action requires (`VercelAction.required`), the table the agent declares.
 enum Fields {
     static func problems(_ action: VercelAction, _ request: VercelRequest) -> [String] {
         var wrong: [String] = []
@@ -120,23 +122,13 @@ enum Fields {
                 wrong.append("`targets` holds \(targets.isEmpty ? "nothing" : Router.list(unknown)): give one or more of `production`, `preview`, `development`.")
             }
         }
+        if action == .envSet, let name = request.name, !EnvRule.isName(name) {
+            wrong.append("`name` is `\(name)`, which is not a variable's name: letters, digits and underscores, not starting with a digit.")
+        }
+        for (field, what) in action.required where !request.gives(field) {
+            wrong.append("`\(action.rawValue)` needs `\(field.rawValue)`: \(what)")
+        }
         switch action {
-        case .envSet:
-            if let name = request.name {
-                if !EnvRule.isName(name) { wrong.append("`name` is `\(name)`, which is not a variable's name: letters, digits and underscores, not starting with a digit.") }
-            } else {
-                wrong.append("`env-set` needs `name`: the variable to set.")
-            }
-            if request.from == nil {
-                wrong.append("`env-set` needs `from`: a file that holds the value (its `NAME=` line, or its whole text) or the name of an environment variable. A value never rides a call.")
-            }
-        case .envRm:
-            if request.name == nil { wrong.append("`env-rm` needs `name`: the variable to remove.") }
-        case .alias:
-            if request.domain == nil { wrong.append("`alias` needs `domain`: the address to point.") }
-            if request.deployment == nil { wrong.append("`alias` needs `deployment`: the deployment the domain is pointed at, by its id or address.") }
-        case .rollback:
-            if request.deployment == nil { wrong.append("`rollback` needs `deployment`: the earlier deployment to go back to (`list` with `project` shows them).") }
         case .link:
             if request.directory == nil { wrong.append("`link` links the host's folder, and this call came with none.") }
         case .deploy, .retrigger:

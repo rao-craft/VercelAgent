@@ -41,6 +41,26 @@ final class VercelBuildTests: XCTestCase {
         let who = try await agent.perform(word: "vercel", input: Data(#"{"action": "whoami"}"#.utf8), host: AgentHost(directory: site.path, ask: "who am I on Vercel?"))
         XCTAssertEqual(try JSONDecoder().decode(VercelResult.self, from: who).facts.user, "mara")
 
+        // The declared actions ride its entry, and keep their declaration (the installer checked as much before it
+        // shelved it). A host that cannot link the package makes it a described one from that entry, as Craft's roster
+        // does, and holds each answer again at that package's own door.
+        XCTAssertEqual(entries[0].actions?.map(\.name), VercelAction.allCases.map(\.rawValue))
+        XCTAssertEqual(entries[0].references?.map(\.name), ["prefixes"])
+        XCTAssertEqual(entries[0].output?.fields.map(\.name), AnyAgentPackage(VercelAgent.self).output.fields.map(\.name))
+        XCTAssertEqual(AgentActionCheck.problems(entries[0]), [])
+        guard case .package(let described) = entries[0].rosterEntry(perform: { input, host in try await agent.perform(word: "vercel", input: input, host: host) }) else {
+            return XCTFail("a package's entry describes a package")
+        }
+        let looked = try JSONDecoder().decode(VercelResult.self, from: try await described.perform(Data(#"{"action": "env"}"#.utf8),
+                                                                                                  host: AgentHost(directory: site.path, phase: .sourcing, support: support.path)))
+        XCTAssertEqual(looked.facts.envs?.count, 3)
+        do {
+            _ = try await described.perform(Data(#"{"action": "env-set", "name": "NEXT_PUBLIC_SITE_NAME"}"#.utf8), host: AgentHost(directory: site.path, phase: .craft))
+            XCTFail("an `env-set` with no `from` reached the runner")
+        } catch {
+            XCTAssertEqual(AgentRefusal.of(error), AgentRefusal(.input, ["`env-set` requires `from`: the call left it out"]), "\(error)")
+        }
+
         // The phase a call was made in crosses the wire on the host's offer, and the agent answers for it.
         let planned = try await agent.perform(word: "vercel", input: Data("{}".utf8),
                                               host: AgentHost(directory: site.path, ask: "put the site's variables in order", phase: .strategizing, support: support.path))

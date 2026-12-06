@@ -18,8 +18,7 @@
               "env",
               "commit",
               "alias",
-              "cli",
-              "login"
+              "cli"
             ],
             "type" : "string"
           },
@@ -45,8 +44,7 @@
               "env",
               "commit",
               "alias",
-              "cli",
-              "login"
+              "cli"
             ],
             "type" : "string"
           },

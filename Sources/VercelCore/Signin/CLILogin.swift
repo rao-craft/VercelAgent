@@ -97,7 +97,6 @@ struct CLILogin: Sendable {
     func withToken(_ cli: VercelCLI) async throws -> VercelOutcome {
         if let who = try await cli.signedIn() { return signedIn(Who(who), via: "token") }
         var out = VercelOutcome(.login)
-        out.expected = [VercelExpected(.login, "vercel")]
         out.facts.did = "asked"
         out.facts.login = LoginFact(state: "signed-out", via: "token")
         out.interactions = [.token]
@@ -111,7 +110,6 @@ struct CLILogin: Sendable {
         let error = CLIFailure.error(result, label: "vercel login", tool: cli.typed)
         if case .reach = error, error != cli.signedOut { throw error }
         var out = VercelOutcome(.login)
-        out.expected = [VercelExpected(.login, "vercel")]
         out.facts.did = "asked"
         out.facts.login = LoginFact(state: "signed-out", via: "browser")
         out.interactions = [.token]
@@ -126,8 +124,6 @@ struct CLILogin: Sendable {
         out.facts.teams = who.teams.map(\.slug)
         out.facts.did = "signed-in"
         out.facts.login = LoginFact(state: "signed-in", via: via)
-        out.expected = [VercelExpected(.login, "vercel")]
-        out.made = [VercelMade(.login, "vercel")]
         let teams = who.teams.isEmpty ? "" : ", in \(Router.list(who.teams.map(\.slug)))"
         out.notes.append(via == "token"
             ? "Signed in to Vercel as \(who.user)\(teams), with the token the host holds (`\(VercelCLI.tokenName)`): every call runs on it."

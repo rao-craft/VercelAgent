@@ -125,11 +125,20 @@ public struct VercelFacts: Codable, Sendable, Equatable {
     public var login: LoginFact?
 
     public init(action: String) { self.action = action }
+
+    /// Its keys, in the order it writes and reads them: what each action is declared to give is said in these
+    /// (`VercelAction.gives`).
+    public enum CodingKeys: String, CodingKey, CaseIterable, Sendable {
+        case action, did, user, team, teams, project, route, linked, repository, productionBranch, pushDeploys, branch, commit, pushed
+        case deployment, deployments, live, envs, projects, functions, usage, hosting, log, needsWord, waited, cli, login
+    }
 }
 
 /// One thing an acting call made and read back, as the answer standard counts it.
 public struct VercelMade: Sendable, Equatable {
-    public enum Kind: String, Sendable, CaseIterable { case link, deployment, env, commit, alias, cli, login }
+    /// PIN: A SIGN-IN IS NOT A THING MADE (2026-12-06). `login` runs in every phase, so it is declared as a look, and a
+    /// look makes nothing: its answer says what it did in `did` and `login`, never in `made` or `expected`.
+    public enum Kind: String, Sendable, CaseIterable { case link, deployment, env, commit, alias, cli }
     /// A file the call wrote into the folder is `written` or `rewritten`; `removed` is a thing taken away. A thing
     /// made on Vercel has no file: it is `remote`, which the agent says in the standard's words (`VercelResult`).
     public enum State: String, Sendable { case written, rewritten, unchanged, removed, remote }

@@ -59,7 +59,6 @@ and tells a call to it why.
 | `commit` | an empty commit pushed on the folder's branch, so Vercel builds a push that made no deployment |  | commits what is staged or edited |
 | `alias` | a domain pointed at a deployment |  | without the person's own words |
 | `cli` | Vercel's CLI on this Mac, installed or updated with npm and read back by its version |  | installs Node.js, or anything but Vercel's CLI |
-| `login` | Vercel's CLI signed in on this Mac: by a sign-in the person approves in the browser, or with the token the host holds |  | a password or a token in a call, a note, an answer or a file |
 
 ## What it answers
 
@@ -77,6 +76,20 @@ With an `AgentRefusal`: a kind and reasons, each with its fix. `input` and `call
 
 Each change made to make this agent more precise, dated, with the regime run that measured it and what it
 made of what it was asked before and after (`TESTING.md`). Newest first.
+
+### 2026-12-06 · each action declared from the run's own tables
+
+Granite's declared actions (`actions`, `references`): each of the twenty-one actions with whether it looks or acts,
+the phase it is the default in (`status` in sourcing and craft, `route` in strategizing, `watch` in test), the fields it
+reads and requires, the kinds it makes and the keys its answer gives always or maybe; and one table, `prefixes`, the
+public prefixes `env-set` stores a variable as `config` by, read from `name`. Read off the run: an action is now handed
+only the fields it reads, and a missing field is refused from the same table. A sign-in is a look and makes nothing,
+so the `login` kind is gone: its answer says `did` and `login`. Every answer is held to the declaration at Granite's
+door. Granite 37777b7.
+
+Measured: no declaration problem (`AgentActionCheck`); every answer of the core's 172 tests keeps its action's keys and
+kinds; through the door, a bare call while a plan is written answers `route` and an `env-rm` answers its own keys over
+a real process, and an `env-set` with no `name` or `from` is refused as `input` before the run. No real login was run.
 
 ### 2026-12-06 · it sets its CLI up and signs it in
 

@@ -17,8 +17,9 @@ VERCEL_BUILD=1 swift test --filter VercelBuildTests                     # instal
 VERCEL_LIVE=1 swift test --filter VercelLiveTests                       # the real Vercel: it makes one project and leaves it (gated; see below)
 ```
 
-188 tests: 170 in `VercelCoreTests`, 15 in `VercelAgentTests`, and the three gated ones, skipped unless asked for.
-Granite is pinned at e815472 (`Package.resolved`; `Package.swift` follows `main`).
+197 tests: 172 in `VercelCoreTests`, 22 in `VercelAgentTests`, and the three gated ones, skipped unless asked for.
+Granite is pinned at 37777b7 (`Package.resolved`; `Package.swift` follows `main`), the Granite whose declared actions
+the agent is held to.
 
 What it pins:
 
@@ -34,7 +35,8 @@ What it pins:
   through npx; no npm as `device` naming `brew install node`; npm that may not write its folder as `device`; the
   registry out of reach, and an install that gives no answer, as `reach`; refused where nothing may change, with its
   plan step.
-- **Login** (`LoginTests`), the sign-in started by a fake that starts nothing: signed in already, nothing started;
+- **Login** (`LoginTests`), the sign-in started by a fake that starts nothing: signed in already, nothing started and
+  nothing made (a sign-in is a look: it says `did` and `login`, never `made` or `expected`);
   nobody signed in, the sign-in started in the agent's own folder (never the project's), its page and code answered at
   once as a `signin` interaction without a wait, and kept; through npx the same; no CLI as `device` naming `setup`; a
   second call answering the same sign-in; the person's approval read back by `login` and by any call, the sign-in's
@@ -56,7 +58,14 @@ What it pins:
 - **The moment** (`PhaseTests`): what a call with no `action` does in each phase and in none; that a named action
   wins; every look allowed where nothing may change; every act refused there as `call` before anything runs, with a
   plan step that repeats the call; the four actions that need the person's words refused without them, and the words
-  that let each run; a missing field and a field out of range said by name.
+  that let each run; a missing field and a field out of range said by name; each field an action requires refused
+  from the one table the agent declares (`VercelAction.required`), and read by the action; an action handed only the
+  fields it reads (`whoami` with `limit: 500` answers; `list` with it is refused; an act's plan step repeats only what
+  it reads).
+- **Every answer against its declaration** (`World.call`): each answer the core's tests get back is held to its
+  action's own tables (`VercelOutcome.breaks`): no key it neither gives nor may give, every key it gives, no kind it
+  does not make, and for a look no file. The rules Granite holds at the agent's door, here on every action the suite
+  runs.
 - **The type a name needs** (`EnvRuleTests`): each public prefix as `config`, anything else a secret, development
   always `config`; the targets of one call grouped by type; what a name may be; a value read from an env file's line
   (quotes, `export`), from a whole file, from an environment variable; a file with no such line refused.
@@ -83,6 +92,16 @@ What it pins:
 - **Running a process** (`ProcessRunnerTests`): both streams and the status; only the environment given; standard
   input closed, or written once; a process that leaves without reading; one that gives no answer ended at its limit;
   more than a pipe holds read whole; a tool that is not there.
+- **The declaration** (`VercelActionsTests`): Granite's `AgentActionCheck` finds nothing in it; each action's name,
+  effect, reads, requires, makes, gives and defaults are the run's own (`VercelAction`, `VercelMoment.action`,
+  `VercelAction+Declaration`); the fields the tables name are exactly the input's, `action` a choice of exactly the
+  actions; the keys the actions give are the answer's own `CodingKeys` and `output` is exactly those, read to their end;
+  between them the acts make every declared kind and the looks none; `prefixes` is `EnvRule.publicPrefixes` row for row,
+  each `config`; the line a host shows its model is said word for word. Through Granite's door over a real process (a
+  recorded `vercel`): a bare call while a plan is written answers `route`, and an `env-rm` its own keys, each held again
+  by both checks; an `env-set` with no `name` or `from`, and an `alias` with no `domain`, are refused as `input` with
+  no `vercel` on the PATH, so before the run. An answer with another action's key, one missing a key it gives, and a
+  sign-in that made something are each refused in so many words.
 - **The agent** (`VercelAgentTests`): its record found with nothing listed; the schema a model is shown (fourteen
   fields, none required, `action` a choice); its phases, `internet` and what it keeps; the guide's key sentences; a
   call through the roster answered over a real process (a recorded `vercel` on the PATH); an empty call answered for
@@ -114,6 +133,16 @@ The sign-in is not recorded: `vercel login` needs a person, and no real login is
 CLI reads a token from `VERCEL_TOKEN` in its environment is read from the same source.
 
 ## Runs on this Mac
+
+### 2026-12-06 · the declaration
+
+`swift test` (at background priority): 197 tests, 194 passed, 3 skipped (the gated ones), 0 failures. Among them
+`VercelActionsTests` (7), and every answer `VercelCoreTests` gets back is held to its action's tables.
+`VERCEL_BUILD=1 swift test --filter VercelBuildTests`: `testTheInstalledRunnerAnswersOverTheWire` passed in 249
+seconds. `VERCEL_STAND` (`VercelStandTests`): passed in 69 seconds. Its last check now reads the stand's state for
+the secret only. The stand keeps a value that is not sensitive as itself, as Vercel does for `env pull` and its
+builds, so the public variable sits there as the host's own record. The secret is kept only as its hash, and neither
+value is in any call, answer, note or kept route.
 
 ### 2026-12-06 · the suite, with `setup` and `login`
 

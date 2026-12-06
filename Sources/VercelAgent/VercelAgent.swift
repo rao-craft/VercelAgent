@@ -6,9 +6,11 @@
 //        variable. Every act reads back what it did. It sets its CLI up (`setup`) and signs it in (`login`) itself.
 //  IN:   Input: the action and its fields. Beside it, from the host: its folder, the person's ask, the phase of its
 //        work the call was made in, the folder it keeps for the agent, and the token it holds for it, if any.
-//  OUT:  VercelResult: `granite-answer/1` (paths, notes, made, expected, problems, interactions) and the agent's own
-//        facts: the team and project and why, the deployment and its state, what the live address and its health route
-//        answered, variables by name, a log's last lines, the CLI and its login.
+//  OUT:  VercelResult: `granite-answer/1` (paths, notes, made, expected, problems, interactions, action) and the agent's
+//        own facts: the team and project and why, the deployment and its state, what the live address and its health
+//        route answered, variables by name, a log's last lines, the CLI and its login. Each action is declared to the
+//        host (`actions`, `references`): whether it looks or acts, its default phase, the fields it reads and requires,
+//        what it makes and the keys it gives, read off the run's own tables; Granite holds every answer to it.
 //  PIN:  IT READS THE MOMENT (2026-12-05). A call that names no action does its phase's work: where the site stands
 //        while a turn sources, the route while it plans, the head commit's deployment watched to its end while it
 //        tests. Where nothing may change (sourcing, strategizing) every call only looks, and an acting one is refused
@@ -174,9 +176,12 @@ public struct VercelAgent: GraniteAgentPackage {
         AgentMake(kind: "alias", what: "a domain pointed at a deployment", into: [], never: "without the person's own words"),
         AgentMake(kind: "cli", what: "Vercel's CLI on this Mac, installed or updated with npm and read back by its version",
                   into: [], never: "installs Node.js, or anything but Vercel's CLI"),
-        AgentMake(kind: "login", what: "Vercel's CLI signed in on this Mac: by a sign-in the person approves in the browser, or with the token the host holds",
-                  into: [], never: "a password or a token in a call, a note, an answer or a file"),
     ]
+    /// What a call may ask it to do, each read off the run's own tables (`VercelActions`): whether it changes anything,
+    /// the phase it is the default in, the fields it reads and requires, what it makes and the keys its answer gives.
+    public static let actions = VercelActions.all
+    /// The table `env-set` chooses a variable's type by: the public prefixes.
+    public static let references = [VercelActions.prefixes]
     /// A call is the network's time, not the cores': two at once.
     public static let lanes: Int? = 2
 

@@ -66,7 +66,7 @@ final class DetachedLoginTests: XCTestCase {
         let back = try await run.run(request(.login))
         XCTAssertEqual(back.facts.did, "signed-in")
         XCTAssertEqual(back.facts.user, "mara")
-        XCTAssertEqual(back.made, [VercelMade(.login, "vercel")])
+        XCTAssertEqual(back.facts.login, LoginFact(state: "signed-in", via: "cli"))
         XCTAssertNil(LoginState.read(support.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: LoginState.log(support.path)))
         let argv = try String(contentsOf: state.appendingPathComponent("argv.log"), encoding: .utf8)

@@ -79,6 +79,60 @@ public static let secrets: [AgentSecret] = [token]   // VERCEL_TOKEN: the one se
 There is no field for a value and no field for a token. A token the host holds rides its offer
 (`context.host.secret("VERCEL_TOKEN")`), never the call: see [This Mac's CLI](#this-macs-cli-setup-and-login).
 
+## What it declares
+
+Granite's `actions` and `references` (`granite-agent/1`), read off the run's own tables, never a copy beside them:
+the action enum the run switches on (`VercelAction`, its effect from `acts`), the phase each is the default in
+(`VercelMoment.action`), and the fields each reads and requires, the kinds it makes and the keys its answer gives
+(`VercelAction+Declaration`, in the core). A host shows them to its model as data. The runner and the host hold every
+answer to them at the one door each call passes, and refuse one that breaks them as `answer`; a call that names an
+action and leaves out a field it requires is refused as `input` before anything runs.
+
+The tables are the run's, not a description of it:
+
+- **Reads.** An action is handed only the fields it reads (`VercelRequest.reading`): a field it does not read neither
+  steers it nor is refused (`whoami` with `limit: 500` answers who is signed in), and the plan step an acting call
+  would be repeats only those fields.
+- **Requires.** The run's own refusal of a missing field (`` `env-set` needs `name`: … ``) is made from the same list.
+- **Gives.** A key every answer of the action carries is given; one that depends on the folder, the call or the state
+  of the project (the route it found, a deployment it watched to its end) may be given. The core's tests hold every
+  answer they get back to these lists, and the agent's tests hold answers through Granite's door.
+
+| Action | Effect | Default in | Reads | Requires | Makes | Gives | May give |
+|---|---|---|---|---|---|---|---|
+| `whoami` | looks | none | no field |  | nothing | `user`, `teams` | `team` |
+| `status` | looks | sourcing, craft | `project`, `team`, `path`, `limit` |  | nothing | `user` | `team`, `teams`, `project`, `route`, `linked`, `repository`, `productionBranch`, `branch`, `commit`, `pushed`, `deployment`, `deployments`, `live` |
+| `route` | looks | strategizing | `project`, `team` |  | nothing | `user`, `teams`, `needsWord` | `team`, `project`, `route`, `repository`, `productionBranch`, `pushDeploys`, `branch`, `envs` |
+| `watch` | looks | test | `project`, `team`, `commit`, `deployment`, `path`, `limit`, `seconds` |  | nothing | `user` | `team`, `project`, `route`, `commit`, `pushed`, `deployment`, `live`, `log`, `waited` |
+| `inspect` | looks | none | `project`, `team`, `commit`, `deployment` |  | nothing | `user`, `deployment`, `functions` | `team`, `project`, `route` |
+| `logs` | looks | none | `project`, `team`, `commit`, `deployment`, `limit` |  | nothing | `user`, `deployment`, `log` | `team`, `project`, `route` |
+| `env` | looks | none | `project`, `team` |  | nothing | `user`, `project`, `envs` | `team`, `route` |
+| `list` | looks | none | `project`, `team`, `commit`, `production`, `limit` |  | nothing | `user` | `team`, `teams`, `project`, `route`, `deployments`, `projects` |
+| `usage` | looks | none | `project`, `team`, `limit` |  | nothing | `user`, `usage` | `team`, `teams`, `project`, `route` |
+| `hosting` | looks | none | `project`, `team`, `domain` |  | nothing | `user`, `hosting` | `team`, `project`, `route` |
+| `link` | acts | none | `project`, `team`, `create` |  | link | `did`, `user`, `team`, `project`, `linked` | `route` |
+| `env-set` | acts | none | `project`, `team`, `name`, `targets`, `from`, `path`, `limit`, `seconds` | `name`, `from` | env, deployment | `did`, `user`, `project`, `envs` | `team`, `route`, `deployment`, `live`, `log`, `waited` |
+| `redeploy` | acts | none | `project`, `team`, `commit`, `deployment`, `production`, `path`, `limit`, `seconds` |  | deployment | `user` | `did`, `team`, `project`, `route`, `deployment`, `live`, `log`, `waited` |
+| `retrigger` | acts | none | `project`, `team`, `path`, `limit`, `seconds` |  | commit, deployment | `did`, `user`, `project`, `branch`, `commit`, `pushed` | `team`, `route`, `deployment`, `live`, `log`, `waited` |
+| `deploy` | acts | none | `project`, `team`, `production`, `path`, `limit`, `seconds` |  | deployment | `user`, `project` | `did`, `team`, `route`, `deployment`, `live`, `log`, `waited` |
+| `promote` | acts | none | `project`, `team`, `commit`, `deployment`, `path`, `limit`, `seconds` |  | deployment | `user` | `did`, `team`, `project`, `route`, `deployment`, `live`, `log`, `waited` |
+| `rollback` | acts | none | `project`, `team`, `commit`, `deployment`, `path`, `limit`, `seconds` | `deployment` | deployment | `user` | `did`, `team`, `project`, `route`, `deployment`, `live`, `log`, `waited` |
+| `alias` | acts | none | `project`, `team`, `deployment`, `domain` | `domain`, `deployment` | alias | `did`, `user` | `team`, `project`, `route`, `deployment` |
+| `env-rm` | acts | none | `project`, `team`, `name`, `targets` | `name` | env | `did`, `user`, `project`, `envs` | `team`, `route` |
+| `setup` | acts | none | no field |  | cli |  | `did`, `cli` |
+| `login` | looks | none | no field |  | nothing | `did`, `login` | `user`, `team`, `teams` |
+
+`env-set` knows one table, `prefixes`, read from `name`, by prefix: the public prefixes of `EnvRule`, each row giving
+`envs` the type `config` for every target (below, [the type is the name's](#a-value-never-rides-a-call)). The line a host
+shows its model is the declaration, said by Granite (`AgentActionStatement.line`):
+
+```
+Actions, by `action` (left out, the phase's default): whoami (looks; gives user, teams, team?); status (looks; default in sourcing, craft; gives user, team?, …); …; login (looks; gives did, login, user?, team?, teams?). Knows prefixes by prefix, read from `name`, setting envs: NEXT_PUBLIC_, VUE_APP_, …
+```
+
+A sign-in is a look: `login` runs in every phase, and a look makes nothing, so its answer says what it did in `did`
+and `login`, never in `made` or `expected`.
+
 ## The actions
 
 Every call but `setup` and `login` starts with `vercel whoami --json`. When nobody is signed in, nothing else is run,
@@ -150,10 +204,10 @@ What is expected and not made is the measure of a call that fell short.
 `login` in full:
 
 1. A token the host holds (`VERCEL_TOKEN`): `whoami --json` with the token in the CLI's environment. Signed in:
-   `made` login, `login.via: token`. Refused: a `secret` interaction asks the person for a new one, with a `login`
+   `did: signed-in`, `login.via: token`. Refused: a `secret` interaction asks the person for a new one, with a `login`
    problem.
-2. Otherwise `whoami --json` on the CLI's own login. Signed in: `made` login, `login.via: cli`; a sign-in the agent
-   started that still runs is ended, and its files go.
+2. Otherwise `whoami --json` on the CLI's own login. Signed in: `did: signed-in`, `login.via: cli`; a sign-in the
+   agent started that still runs is ended, and its files go.
 3. Nobody signed in, and a sign-in the agent started under 15 minutes ago still running: that one is answered again
    (`did: waiting`). The process is checked by its id and its start time, so another process given the same id is
    never taken for it.
@@ -239,6 +293,8 @@ work, is kept:
 | `device` | No `vercel` and no `npx`; a CLI too old for a flag the agent uses; `setup` with no npm, or npm that may not write its folder | call `setup`, or `brew install node` and `npm i -g vercel`; `npm i -g vercel@latest`; `npm config set prefix` |
 | `reach` | Nobody signed in; the host's token refused; the network; a call that gave no answer; a push that was refused | call `login` (or `vercel login` in a terminal), or try again |
 | `call` | Which team or project (with the candidates); a missing field; an acting call in a quiet phase (with the plan step); an action that needs the person's words; what the CLI itself refused, in its words | the call changed |
+| `input` | Through a host: a call that names an action and leaves out a field it requires (`` `env-set` requires `from`: the call left it out ``), refused by Granite before the run; an action that is not one of the agent's | the call changed |
+| `answer` | An answer that breaks the declaration: a key its action does not give, one it gives left out, a kind it does not make. The agent's own bug, held by its tests before it ships | none: it is the agent's |
 
 ## What an answer looks like
 
@@ -296,8 +352,8 @@ A token asked for (never held):
 ```
 
 `made[].state` is `written`, `rewritten` or `unchanged` for a link (a file), `removed` for a variable taken away, and
-`unchanged` for everything made on Vercel or on this Mac (the CLI, its login): the standard's states are about files,
-and those have none. `did` says what happened to them. `problems[].kind` is one of `not-pushed`, `no-deployment`,
+`unchanged` for everything made on Vercel or on this Mac (the CLI `setup` installs): the standard's states are about
+files, and those have none. `did` says what happened to them. `problems[].kind` is one of `not-pushed`, `no-deployment`,
 `timeout`, `failed`, `canceled`, `live`, `health`, `target`, `read-back`, `logs`, `path`, `login`, `trim`.
 
 An answer is kept under 20,000 characters: its longest list is halved until it fits, and `problems` says `trim`.

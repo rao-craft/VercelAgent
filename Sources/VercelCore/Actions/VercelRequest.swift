@@ -36,6 +36,32 @@ public struct VercelRequest: Sendable, Equatable {
     /// The action the call names, else its moment's, else where the site stands.
     public var resolved: VercelAction { action ?? moment?.action ?? .status }
 
+    /// The call with only `fields` of its own, and all the host said: what an action does not read, it is not handed.
+    public func reading(_ fields: [VercelField]) -> VercelRequest {
+        var kept = VercelRequest(action: action, directory: directory, ask: ask, moment: moment, support: support)
+        for field in fields {
+            switch field {
+            case .project: kept.project = project
+            case .team: kept.team = team
+            case .commit: kept.commit = commit
+            case .deployment: kept.deployment = deployment
+            case .name: kept.name = name
+            case .targets: kept.targets = targets
+            case .from: kept.from = from
+            case .production: kept.production = production
+            case .path: kept.path = path
+            case .domain: kept.domain = domain
+            case .limit: kept.limit = limit
+            case .seconds: kept.seconds = seconds
+            case .create: kept.create = create
+            }
+        }
+        return kept
+    }
+
+    /// Whether the call gave `field`.
+    public func gives(_ field: VercelField) -> Bool { reading([field]) != reading([]) }
+
     /// The call as a model would write it again: its fields in a fixed order, the action named. A value never rides a
     /// call, so there is none to leave out.
     func written(as action: VercelAction) -> String {

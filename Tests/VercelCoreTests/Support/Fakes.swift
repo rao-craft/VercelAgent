@@ -227,15 +227,20 @@ final class World {
         return request
     }
 
-    func call(_ action: VercelAction? = nil, moment: VercelMoment? = nil, ask: String? = nil, _ fill: (inout VercelRequest) -> Void = { _ in }) async throws -> VercelOutcome {
-        try await run.run(request(action, moment: moment, ask: ask, fill))
+    /// The call's answer, held to the tables its action is declared from (`VercelOutcome.breaks`).
+    func call(_ action: VercelAction? = nil, moment: VercelMoment? = nil, ask: String? = nil, file: StaticString = #filePath, line: UInt = #line,
+              _ fill: (inout VercelRequest) -> Void = { _ in }) async throws -> VercelOutcome {
+        let request = request(action, moment: moment, ask: ask, fill)
+        let outcome = try await run.run(request)
+        XCTAssertEqual(outcome.breaks(request.resolved), [], "the answer keeps its action's declaration", file: file, line: line)
+        return outcome
     }
 
     /// The refusal a call ends in; fails the test when it is answered.
     func refusal(_ action: VercelAction? = nil, moment: VercelMoment? = nil, ask: String? = nil, file: StaticString = #filePath, line: UInt = #line,
                  _ fill: (inout VercelRequest) -> Void = { _ in }) async -> VercelError? {
         do {
-            let outcome = try await call(action, moment: moment, ask: ask, fill)
+            let outcome = try await call(action, moment: moment, ask: ask, file: file, line: line, fill)
             XCTFail("answered instead of refused: \(outcome.notes)", file: file, line: line)
             return nil
         } catch let error as VercelError {
