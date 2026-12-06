@@ -1,14 +1,19 @@
 import Foundation
 
 /// One call, from what it asks to what it answers. Everything it touches comes in through a small door (the process
-/// runner, the outside check, the clock, the environment), so the whole of it runs in tests on recorded outputs.
+/// runner, the outside check, the clock, the environment, the start of a process that outlives the call), so the
+/// whole of it runs in tests on recorded outputs and stand-ins.
 ///
 /// The order is fixed:
 /// 1. The action: the call's, else its moment's.
 /// 2. What can be refused without asking Vercel anything: an acting call where nothing may change, a destructive one
 ///    the person's words do not ask for, a missing field.
-/// 3. `whoami`, on every call: nothing else is run for somebody who is not signed in.
-/// 4. The action, which routes itself to a team and a project, and for an act reads back what it did.
+/// 3. `setup` and `login`, which are about this Mac's CLI and run before anything asks who is signed in.
+/// 4. `whoami`, on every other call: nothing else is run for somebody who is not signed in.
+/// 5. The action, which routes itself to a team and a project, and for an act reads back what it did.
+///
+/// PIN: THE TOKEN IS NEVER SAID (2026-12-06). The token the host holds rides each CLI call's environment; every
+/// sentence a call answers or refuses with has it said as `[secret VERCEL_TOKEN]`, here where every call passes.
 public struct VercelRun: Sendable {
     public let runner: any CommandRunning
     public let http: any HTTPChecking
@@ -16,24 +21,47 @@ public struct VercelRun: Sendable {
     public let finder: ToolFinder
     /// The agent's own environment: where `from` finds a variable by its name.
     public let environment: [String: String]
+    /// The token the host holds for the agent (`VERCEL_TOKEN`); nil when it holds none, and the CLI's own login is used.
+    public let token: HeldSecret?
+    /// Starts the CLI's sign-in so that it outlives the call.
+    public let detacher: any Detaching
     public let note: @Sendable (String) -> Void
     /// The time one CLI call may take.
     public var callSeconds: Double = 120
     /// The seconds between two readings of a watch.
     public var poll: Double = 5
+    /// How long `login` waits for the page a sign-in gives before it answers that it is starting.
+    public var loginWait: Double = 45
 
     public init(runner: any CommandRunning, http: any HTTPChecking, clock: any VercelClock = SystemClock(), finder: ToolFinder = ToolFinder(),
-                environment: [String: String] = ProcessInfo.processInfo.environment, note: @escaping @Sendable (String) -> Void = { _ in }) {
-        self.runner = runner; self.http = http; self.clock = clock; self.finder = finder; self.environment = environment; self.note = note
+                environment: [String: String] = ProcessInfo.processInfo.environment, token: HeldSecret? = nil, detacher: (any Detaching)? = nil,
+                note: @escaping @Sendable (String) -> Void = { _ in }) {
+        self.runner = runner; self.http = http; self.clock = clock; self.finder = finder; self.environment = environment
+        self.token = token; self.detacher = detacher ?? ProcessDetacher(environment: environment); self.note = note
     }
 
     /// The real run: the CLI found on the PATH of `environment`, the network asked as it is.
-    public static func live(environment: [String: String] = ProcessInfo.processInfo.environment, note: @escaping @Sendable (String) -> Void = { _ in }) -> VercelRun {
+    public static func live(environment: [String: String] = ProcessInfo.processInfo.environment, token: HeldSecret? = nil,
+                            note: @escaping @Sendable (String) -> Void = { _ in }) -> VercelRun {
         VercelRun(runner: ProcessRunner(environment: environment), http: URLSessionChecker(), finder: ToolFinder(environment: environment),
-                  environment: environment, note: note)
+                  environment: environment, token: token, note: note)
+    }
+
+    /// The CLI as this run calls it: in `directory`, on the host's token when it holds one.
+    func cli(directory: String?) -> VercelCLI {
+        VercelCLI(runner: runner, finder: finder, directory: directory, seconds: callSeconds, token: token)
     }
 
     public func run(_ request: VercelRequest) async throws -> VercelOutcome {
+        guard let redactor = token?.redactor else { return try await perform(request) }
+        do {
+            return redactor.clean(try await perform(request))
+        } catch let error as VercelError {
+            throw redactor.clean(error)
+        }
+    }
+
+    func perform(_ request: VercelRequest) async throws -> VercelOutcome {
         let action = request.resolved
         if let moment = request.moment, moment.quiet, action.acts {
             throw VercelError.call("`\(action.rawValue)` changes something, and \(moment.said), where this agent only looks. Nothing was done. Put it in the plan as a step: \"\(PlanStep.text(action, request))\", then make the call when the plan is carried out.")
@@ -41,9 +69,19 @@ public struct VercelRun: Sendable {
         let wrong = Fields.problems(action, request)
         if !wrong.isEmpty { throw VercelError.call(wrong) }
         if let refused = Words.refusal(for: action, ask: request.ask, name: request.name, domain: request.domain) { throw VercelError.call(refused) }
-        let cli = VercelCLI(runner: runner, finder: finder, directory: request.directory, seconds: callSeconds)
+        if action == .setup { return try await CLISetup(run: self).perform() }
+        let login = CLILogin(run: self, request: request)
+        if action == .login { return try await login.perform() }
+        let cli = cli(directory: request.directory)
         _ = try cli.tool()
-        let who = Who(try await cli.who())
+        let who: Who
+        do {
+            who = Who(try await cli.who())
+        } catch let error as VercelError where error == cli.signedOut {
+            guard token == nil, let waiting = login.waiting() else { throw error }
+            throw VercelError.reach(error.description + " " + waiting)
+        }
+        if token == nil { login.settle() }
         let work = VercelWork(run: self, request: request, action: action, cli: cli,
                               git: GitFolder(runner: runner, finder: finder, directory: request.directory), who: who)
         switch action {
@@ -65,6 +103,7 @@ public struct VercelRun: Sendable {
         case .promote, .rollback: return try await work.point()
         case .alias: return try await work.alias()
         case .envRm: return try await work.envRemove()
+        case .setup, .login: return VercelOutcome(action)
         }
     }
 }
@@ -124,6 +163,7 @@ enum PlanStep {
         case .rollback: does = "Roll production back to \(request.deployment ?? "an earlier deployment") (only when the person asked for it)"
         case .alias: does = "Point \(request.domain ?? "the domain") at \(request.deployment ?? "the deployment") (only when the person asked for it)"
         case .envRm: does = "Remove \(request.name ?? "the variable") from Vercel (only when the person asked for it)"
+        case .setup: does = "Install Vercel's CLI on this Mac with `npm i -g vercel`"
         default: does = "Look with `\(action.rawValue)`"
         }
         return "\(does): \(call)"

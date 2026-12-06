@@ -2,6 +2,7 @@ import Foundation
 
 /// What a call can name. The looks change nothing and run in every phase; the acts change something on Vercel or in
 /// the folder and run only where a host's work may change things; four of the acts run only on the person's own words.
+/// Two are about this Mac's CLI: `setup` installs it (an act), `login` signs it in.
 public enum VercelAction: String, CaseIterable, Codable, Sendable {
     // Looks.
     case whoami, status, route, watch, inspect, logs, env, list, usage, hosting
@@ -12,11 +13,17 @@ public enum VercelAction: String, CaseIterable, Codable, Sendable {
     // Acts on the person's own words only.
     case promote, rollback, alias
     case envRm = "env-rm"
+    // This Mac's CLI.
+    case setup, login
 
+    /// PIN: `login` RUNS IN EVERY PHASE (2026-12-06). It changes nothing of a project, on Vercel or in the folder: it
+    /// starts the CLI's own sign-in, which the person approves in the browser, or reads back the token the host holds.
+    /// A question whose answer needs Vercel ("is the last push live?") has no plan to put a step in, so a sign-in
+    /// refused there could never happen. `setup` installs software on the Mac, so it is an act like any other.
     public var acts: Bool {
         switch self {
-        case .whoami, .status, .route, .watch, .inspect, .logs, .env, .list, .usage, .hosting: return false
-        case .link, .envSet, .redeploy, .retrigger, .deploy, .promote, .rollback, .alias, .envRm: return true
+        case .whoami, .status, .route, .watch, .inspect, .logs, .env, .list, .usage, .hosting, .login: return false
+        case .link, .envSet, .redeploy, .retrigger, .deploy, .promote, .rollback, .alias, .envRm, .setup: return true
         }
     }
 

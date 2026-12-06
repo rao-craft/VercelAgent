@@ -3,7 +3,10 @@
 How `vercel` is tested: its own suite on recorded CLI answers, a gated run against a stand-in CLI and server, a gated
 install of a real runner, and a gated run against the real Vercel, each logged below with what came out. The suite
 never reaches Vercel and never runs the real CLI: it reads answers recorded on 2026-12-05 from a stand-in
-(`Tests/Fixtures/vercel`), about a made-up person (`mara`), team (`tidewater`) and site (`tidewater-site`).
+(`Tests/Fixtures/vercel`), about a made-up person (`mara`), team (`tidewater`) and site (`tidewater-site`). The setup
+and the sign-in run on two small stand-ins of its own (`Tests/Fixtures/standin`: a `vercel` whose `login` prints a
+page and a code and waits, and an `npm` whose install copies it onto the PATH). No real login, token or account is
+touched by any of it.
 
 ## The suite
 
@@ -14,7 +17,8 @@ VERCEL_BUILD=1 swift test --filter VercelBuildTests                     # instal
 VERCEL_LIVE=1 swift test --filter VercelLiveTests                       # the real Vercel: it makes one project and leaves it (gated; see below)
 ```
 
-154 tests: 138 in `VercelCoreTests`, 13 in `VercelAgentTests`, and the three gated ones, skipped unless asked for.
+188 tests: 170 in `VercelCoreTests`, 15 in `VercelAgentTests`, and the three gated ones, skipped unless asked for.
+Granite is pinned at e815472 (`Package.resolved`; `Package.swift` follows `main`).
 
 What it pins:
 
@@ -22,7 +26,33 @@ What it pins:
   kinds of log, `env ls`, `redeploy`, `deploy`, `promote`, `link`, a project); a failed deployment's `inspect` read
   though the CLI exits 1; an address with and without its scheme; nobody signed in, an unknown project, a flag the
   CLI does not know and the network, each as the refusal it is; every call carrying `--non-interactive`; `vercel` on
-  the PATH before `npx --yes vercel@latest`, and neither as `device`.
+  the PATH before `npx --yes vercel@latest`, and neither as `device`; the `device` refusals naming `setup` and the
+  `reach` refusal naming `login`.
+- **Setup** (`SetupTests`): the CLI already there, installed nothing; none there, `npm i -g vercel` found by its name
+  and read back by `--version`; one older than 68 updated with `npm i -g vercel@latest`, and an update that leaves the
+  old one first said as a problem; a CLI npm put off the PATH found in `npm prefix -g` and said (`path`), its calls
+  through npx; no npm as `device` naming `brew install node`; npm that may not write its folder as `device`; the
+  registry out of reach, and an install that gives no answer, as `reach`; refused where nothing may change, with its
+  plan step.
+- **Login** (`LoginTests`), the sign-in started by a fake that starts nothing: signed in already, nothing started;
+  nobody signed in, the sign-in started in the agent's own folder (never the project's), its page and code answered at
+  once as a `signin` interaction without a wait, and kept; through npx the same; no CLI as `device` naming `setup`; a
+  second call answering the same sign-in; the person's approval read back by `login` and by any call, the sign-in's
+  files gone and a sign-in still running ended; a call refused meanwhile saying where the sign-in waits; a sign-in that
+  ended, or one older than its code, started again; one that gives no page in its 45 seconds said as starting, and
+  its page answered by the next call; one that cannot start asking for a token (`secret`), one that cannot reach
+  Vercel as `reach`; the page read as the CLI prints it with no terminal, with a terminal's links, as a bare host, and
+  never from an error's link.
+- **The token** (`LoginTests`): with `VERCEL_TOKEN` held, every CLI call carrying it in its environment and in no
+  argument, label or input, printed and dumped as `[secret VERCEL_TOKEN]`, and `git` never getting it; `login` on it
+  with no sign-in started; a refused token asked for again, and refused as `reach` naming `login` elsewhere; a token
+  the CLI says back withheld from the refusal.
+- **The sign-in on real processes** (`DetachedLoginTests`, the stand-ins): `login` answering the stand-in's page in
+  under ten seconds while it waits; the stand-in alive after the call, in a session and process group of its own, and
+  told from another process given its id by its start time; a second call answering the same sign-in; once "approved"
+  (a file), the stand-in leaving and `login` reading it back, one sign-in started in all; a stand-in that refuses to
+  start asking for a token; a token reaching the stand-in's environment and none of its command lines, and withheld
+  when the stand-in says it back; `setup` installing the stand-in with the stand-in npm, then finding it there.
 - **The moment** (`PhaseTests`): what a call with no `action` does in each phase and in none; that a named action
   wins; every look allowed where nothing may change; every act refused there as `call` before anything runs, with a
   plan step that repeats the call; the four actions that need the person's words refused without them, and the words
@@ -58,7 +88,10 @@ What it pins:
   call through the roster answered over a real process (a recorded `vercel` on the PATH); an empty call answered for
   each phase; an acting call refused in a quiet phase; a destructive action needing the ask the host hands over;
   refusal kinds; an acting answer passing Granite's `AgentAnswerCheck`; a look naming no path; the answer one flat
-  object; a big answer fitted under the limit.
+  object; a big answer fitted under the limit; the one secret it declares (`VERCEL_TOKEN`, with where to make one); a
+  `signin`, a `secret` and a `setup` answer passing `AgentAnswerCheck` in a quiet phase with the declared secret, the
+  `secret` carrying only its own keys, and refused by a check that was not told of it; a token held by the host
+  reaching the stand-in CLI through the roster and appearing in no answer, refusal or command line.
 
 ## Where the recorded answers come from
 
@@ -75,7 +108,34 @@ The stand-in's shapes were written from the CLI's own source (version 68.6.0) an
 was never run for anything but `--help` and `--version`, so the shapes are read, not observed: the live run below is
 what would observe them.
 
+The sign-in is not recorded: `vercel login` needs a person, and no real login is run. What it prints with no terminal
+(`Visit <verification_uri_complete>`, the page with its `user_code`) and with one (`Visit <host/path> and enter
+<CODE>`) is read from the CLI's own source (68.6.0, its device flow), and the tests hold the agent to both. That the
+CLI reads a token from `VERCEL_TOKEN` in its environment is read from the same source.
+
 ## Runs on this Mac
+
+### 2026-12-06 · the suite, with `setup` and `login`
+
+`swift test` (at background priority): 188 tests, 185 passed, 3 skipped (the gated ones), 0 failures, about 3
+seconds. Among them `SetupTests` (10), `LoginTests` (18) and `DetachedLoginTests` (4, real processes on the stand-in
+`vercel`, about a second). No stand-in process was left running after it.
+
+### 2026-12-06 · the installed runner (`VERCEL_BUILD`), with the sign-in and a token
+
+`testTheInstalledRunnerAnswersOverTheWire`: passed in 301 seconds (the release build at background priority, beside a
+GPU run). Beside the calls of 2026-12-05, on the stand-in `vercel`: `login` with `phase: sourcing` answers with a
+`signin` interaction (the page and its code) and keeps the sign-in in the host's folder for the agent; the runner has
+answered and gone and the sign-in still runs. Then `login` with `VERCEL_TOKEN` held by the host comes back signed in
+`via: token`, with the token in no answer and on no command line.
+
+The same runner called by hand afterwards, one `perform` line on its standard input, with the stand-ins first on an
+otherwise bare PATH: `login` started the sign-in and answered with its page; with `approved` written into the
+stand-in's state, a second `login` read back `signed-in` (`via: cli`) and the kept files were gone. A held token
+answered `whoami`; a token the stand-in does not know made `login` come back with a `secret` interaction naming
+`VERCEL_TOKEN`; a command the stand-in answers by saying the token back came back as `[secret VERCEL_TOKEN]`.
+`setup` with `phase: sourcing` was refused as `call` with its plan step; with `phase: craft` and the stand-in npm it
+installed the CLI, read back 68.6.0 by `--version`, and said (`path`) that the folder it went into is not on the PATH.
 
 ### 2026-12-05 · the suite
 

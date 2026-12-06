@@ -32,6 +32,7 @@ final class CLITests: XCTestCase {
         XCTAssertTrue(reason.contains("npm i -g vercel"), reason)
         XCTAssertTrue(reason.contains("brew install node"), reason)
         XCTAssertTrue(reason.contains("vercel login"), reason)
+        XCTAssertTrue(reason.contains("call `vercel` with {\"action\": \"setup\"}"), "the agent can install it itself: \(reason)")
         XCTAssertTrue(world.runner.commands.isEmpty, "nothing was run")
     }
 
@@ -62,8 +63,9 @@ final class CLITests: XCTestCase {
         world.runner.recorded("whoami-signed-out")
         let error = await world.refusal(.status)
         guard case .reach(let reason)? = error else { return XCTFail("\(String(describing: error))") }
+        XCTAssertTrue(reason.contains("call `vercel` with {\"action\": \"login\"}"), "the agent can start the sign-in itself: \(reason)")
         XCTAssertTrue(reason.contains("run `vercel login`"), reason)
-        XCTAssertTrue(reason.contains("takes no token"), reason)
+        XCTAssertTrue(reason.contains("Never ask the person for a password or a token in the chat"), reason)
         XCTAssertEqual(world.runner.vercel, ["vercel whoami --json"], "nothing else is run for somebody who is not signed in")
     }
 
@@ -89,6 +91,7 @@ final class CLITests: XCTestCase {
         world.runner.on("vercel whoami --json", CommandResult(status: 2, stderr: "✗ unknown or unexpected option: --non-interactive\n"))
         guard case .device(let reason)? = await world.refusal(.whoami) else { return XCTFail("not a device refusal") }
         XCTAssertTrue(reason.contains("npm i -g vercel@latest"), reason)
+        XCTAssertTrue(reason.contains("{\"action\": \"setup\"}"), reason)
     }
 
     func testANetworkThatIsDownIsReach() async {

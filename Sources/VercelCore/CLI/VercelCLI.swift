@@ -2,7 +2,8 @@ import Foundation
 
 /// Vercel's own CLI, run for one answer at a time. It is `vercel` when that is on the PATH and `npx --yes vercel@latest`
 /// otherwise, always with `--non-interactive` and `--no-color`, `--scope` when the team is known, its standard input
-/// closed, and a time limit. It runs on the CLI's own login: nothing here reads, prints, takes or passes a token.
+/// closed, and a time limit. It runs on the CLI's own login, or on the token the host holds for the agent, which rides
+/// each call's environment as `VERCEL_TOKEN` and nowhere else: nothing here reads, prints or passes it as a word.
 public struct VercelCLI: Sendable {
     public let runner: any CommandRunning
     public let finder: ToolFinder
@@ -10,12 +11,19 @@ public struct VercelCLI: Sendable {
     public let directory: String?
     /// The time one CLI call may take before it is ended and refused as out of reach.
     public let seconds: Double
+    /// The token the host holds for the agent, when it holds one: in every call's environment, never in its words.
+    public let token: HeldSecret?
 
-    public init(runner: any CommandRunning, finder: ToolFinder, directory: String?, seconds: Double = 120) {
-        self.runner = runner; self.finder = finder; self.directory = directory; self.seconds = seconds
+    public init(runner: any CommandRunning, finder: ToolFinder, directory: String?, seconds: Double = 120, token: HeldSecret? = nil) {
+        self.runner = runner; self.finder = finder; self.directory = directory; self.seconds = seconds; self.token = token
     }
 
-    public static let install = "Vercel's CLI is not on this Mac and neither is npx, so it cannot be run: install Node.js (`brew install node`), then the CLI with `npm i -g vercel`, and sign in with `vercel login`."
+    /// The name the CLI reads a token by, from its environment: the secret the agent may ask its host for.
+    public static let tokenName = "VERCEL_TOKEN"
+    /// Where a person makes a token.
+    public static let tokenPage = "https://vercel.com/account/tokens"
+
+    public static let install = "Vercel's CLI is not on this Mac and neither is npx, so it cannot be run: install Node.js (`brew install node`), then call `vercel` with {\"action\": \"setup\"} while the work is under way (it runs `npm i -g vercel`) and `login` to sign it in; or run `npm i -g vercel` and `vercel login` in a terminal."
 
     /// The tool as it is started (its path, the words before the command) and as a person types it.
     public func tool() throws -> (executable: String, prefix: [String], typed: String) {
@@ -31,7 +39,8 @@ public struct VercelCLI: Sendable {
         if let scope { arguments += ["--scope", scope] }
         let label = "vercel " + words.joined(separator: " ")
         let seconds = limit ?? seconds
-        let result = await runner.run(Command(label: label, executable: tool.executable, arguments: arguments, directory: directory, input: input, seconds: seconds))
+        let result = await runner.run(Command(label: label, executable: tool.executable, arguments: arguments, directory: directory, input: input,
+                                              secrets: token.map { [$0] } ?? [], seconds: seconds))
         if result.timedOut {
             throw VercelError.reach("`\(label)` gave no answer in \(Int(seconds)) seconds and was ended: Vercel or the network is out of reach. Try again in a minute.")
         }
@@ -39,8 +48,14 @@ public struct VercelCLI: Sendable {
     }
 
     func failure(_ result: CommandResult, _ words: [String]) -> VercelError {
-        CLIFailure.error(result, label: "vercel " + words.joined(separator: " "), tool: (try? tool().typed) ?? "vercel")
+        CLIFailure.error(result, label: "vercel " + words.joined(separator: " "), tool: typed, token: token != nil)
     }
+
+    /// The tool as a person types it.
+    var typed: String { (try? tool().typed) ?? "vercel" }
+
+    /// The refusal for nobody signed in, as this call would say it.
+    var signedOut: VercelError { CLIFailure.signedOut(tool: typed, token: token != nil) }
 
     /// A command whose answer is JSON on standard output. `evenFailed` reads the JSON of a command that exits 1 to say
     /// what it found (`inspect` of a failed deployment).
@@ -49,7 +64,7 @@ public struct VercelCLI: Sendable {
         let result = try await run(words, scope: scope, input: input, seconds: seconds)
         if result.status == 0 || evenFailed, let value = CLIText.decode(T.self, from: result.stdout) { return value }
         if result.status == 0 {
-            throw VercelError.call("`vercel \(words.joined(separator: " "))` answered something this agent cannot read. Check the CLI with `vercel --version` (this agent reads 68 and later) and update it with `npm i -g vercel@latest`.")
+            throw VercelError.call("`vercel \(words.joined(separator: " "))` answered something this agent cannot read. Check the CLI with `vercel --version` (this agent reads 68 and later) and update it: `setup` does, with `npm i -g vercel@latest`.")
         }
         throw failure(result, words)
     }
@@ -60,8 +75,17 @@ extension VercelCLI {
         let words = ["whoami", "--json"]
         let result = try await run(words)
         guard let who = CLIText.decode(WhoRecord.self, from: result.stdout) else { throw failure(result, words) }
-        if who.loggedIn == false || who.username == nil { throw CLIFailure.signedOut(tool: try tool().typed) }
+        if who.loggedIn == false || who.username == nil { throw signedOut }
         return who
+    }
+
+    /// Who is signed in; nil when nobody is. What else stands in the way is refused as `who()` refuses it.
+    func signedIn() async throws -> WhoRecord? {
+        do {
+            return try await who()
+        } catch let error as VercelError where error == signedOut {
+            return nil
+        }
     }
 
     /// A project's deployments, newest first. `meta` filters by what the git push wrote (`githubCommitSha=<sha>`); a

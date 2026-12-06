@@ -1,0 +1,54 @@
+#!/bin/sh
+# A stand-in for Vercel's CLI, for the setup and sign-in tests. It reaches nothing and signs nobody in. Its state is
+# the folder $STANDIN_STATE:
+#   login          prints a sign-in page and its code as the CLI (68.6.0) does with no terminal, then waits until
+#                  $STANDIN_STATE/approved appears (then it is signed in) or a minute passes.
+#                  STANDIN_LOGIN=refuse makes it refuse at once, as a CLI that cannot start a sign-in does.
+#   whoami --json  a made-up person when signed in, or when VERCEL_TOKEN is the one in $STANDIN_STATE/token.
+#   --version      68.6.0
+# Every call's words go to $STANDIN_STATE/argv.log; with STANDIN_ECHO=1, a command it does not answer says the token
+# back, as a careless CLI might.
+state="${STANDIN_STATE:?STANDIN_STATE names the folder of the stand-in}"
+words=""
+for word in "$@"; do
+  case "$word" in --non-interactive|--no-color) ;; *) words="$words $word" ;; esac
+done
+echo "vercel$words" >> "$state/argv.log"
+case "$words" in
+  " --version")
+    echo "68.6.0"
+    echo "Vercel CLI 68.6.0" >&2
+    exit 0 ;;
+  " login")
+    if [ "${STANDIN_LOGIN:-}" = refuse ]; then
+      echo 'Error: `vercel login` needs a person, and this stand-in has none to ask.' >&2
+      exit 1
+    fi
+    printf '\n  Visit https://vercel.com/oauth/device?user_code=WDJB-MJHT\n\n' >&2
+    echo 'Waiting for authentication...' >&2
+    i=0
+    while [ "$i" -lt 300 ]; do
+      if [ -f "$state/approved" ]; then
+        : > "$state/signed-in"
+        echo '> Signed in as mara.' >&2
+        exit 0
+      fi
+      sleep 0.2
+      i=$((i + 1))
+    done
+    echo 'Error: Timed out waiting for authentication. Please try again.' >&2
+    exit 1 ;;
+  " whoami --json")
+    if [ -f "$state/signed-in" ] || { [ -n "${VERCEL_TOKEN:-}" ] && [ "$VERCEL_TOKEN" = "$(cat "$state/token" 2>/dev/null)" ]; }; then
+      echo '{"username": "mara", "team": {"id": "team_tidewater", "slug": "tidewater"}, "teams": [{"id": "team_tidewater", "slug": "tidewater"}]}'
+      exit 0
+    fi
+    echo '{"loggedIn": false, "cliVersion": "68.6.0"}'
+    exit 1 ;;
+esac
+if [ "${STANDIN_ECHO:-}" = 1 ]; then
+  echo "Error: the stand-in does not answer vercel$words (token ${VERCEL_TOKEN:-none})" >&2
+else
+  echo "Error: the stand-in does not answer vercel$words" >&2
+fi
+exit 1

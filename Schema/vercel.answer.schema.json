@@ -17,7 +17,9 @@
               "deployment",
               "env",
               "commit",
-              "alias"
+              "alias",
+              "cli",
+              "login"
             ],
             "type" : "string"
           },
@@ -42,7 +44,9 @@
               "deployment",
               "env",
               "commit",
-              "alias"
+              "alias",
+              "cli",
+              "login"
             ],
             "type" : "string"
           },

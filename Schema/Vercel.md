@@ -1,6 +1,6 @@
 # craft-agent/1 · vercel
 
-Looks after a site on Vercel, in any phase: it says where the site stands and whether the last push is live, watches a commit's deployment until it is ready or failed and then asks the live address and its health route, reads a failed build's log, sets a variable from a file with the type its name needs (never a value in a call), links, redeploys and deploys a preview, and promotes, rolls back, points a domain or removes a variable only when you asked for it.
+Looks after a site on Vercel, in any phase: it says where the site stands and whether the last push is live, watches a commit's deployment until it is ready or failed and then asks the live address and its health route, reads a failed build's log, sets a variable from a file with the type its name needs (never a value in a call), links, redeploys and deploys a preview, and promotes, rolls back, points a domain or removes a variable only when you asked for it. It installs Vercel's CLI and starts its sign-in itself.
 
 vercel's copy of Craft's agent standard (`craft-agent/1`, Craft's `Schema/Agent.md`), written by
 `craft agents schema vercel` from its record. Everything above **Changes** is written again each time; Changes is
@@ -15,7 +15,7 @@ vercel's own log.
 
 | Field | Required | What it is |
 | --- | --- | --- |
-| `action` | no | what to do; left out, the phase chooses (where the site stands, the route for a plan, or the watch). Looks: `whoami`, `status`, `route`, `watch`, `inspect`, `logs`, `env`, `list`, `usage`, `hosting`. Acts: `link`, `env-set`, `redeploy`, `retrigger`, `deploy`. Only on the person's own words: `promote`, `rollback`, `alias`, `env-rm` |
+| `action` | no | what to do; left out, the phase chooses (where the site stands, the route for a plan, or the watch). Looks: `whoami`, `status`, `route`, `watch`, `inspect`, `logs`, `env`, `list`, `usage`, `hosting`. Acts: `link`, `env-set`, `redeploy`, `retrigger`, `deploy`. Only on the person's own words: `promote`, `rollback`, `alias`, `env-rm`. This Mac's CLI: `setup` installs it (an act), `login` says who is signed in or starts the sign-in (any phase) |
 | `project` | no | the Vercel project by name; left out, the folder's own (its link, the route kept for it, or the project connected to its repository). With `list`, the project whose deployments are listed |
 | `team` | no | the team's slug, when the project's name is in more than one team or a new project is made; left out, the project's own team |
 | `commit` | no | a commit of the folder's repository, full or short, for `watch`, `inspect`, `logs`, `redeploy` or `list`; left out, the head commit |
@@ -35,7 +35,7 @@ beside the call, never in it.
 
 ## What it keeps
 
-Its routes: which team and project each folder's calls went to, so a folder routed once is not asked about again; names only, nothing of your login, on this Mac only (`keeps`): in the folder Craft keeps for it,
+Its routes: which team and project each folder's calls went to, so a folder routed once is not asked about again; and while a sign-in it started waits for you, that sign-in's page, code and the CLI's output, gone once you are signed in. Names only, never a token, on this Mac only (`keeps`): in the folder Craft keeps for it,
 `~/.rao/apps/craft/agent-support/VercelAgent/`, handed over as `host.support` and kept across calls, updates, rebuilds
 and removal.
 
@@ -58,6 +58,8 @@ and tells a call to it why.
 | `env` | a variable on a Vercel project, set by name with the type its name needs, or removed |  | a value in a call, a note or an answer; a removal without the person's own words |
 | `commit` | an empty commit pushed on the folder's branch, so Vercel builds a push that made no deployment |  | commits what is staged or edited |
 | `alias` | a domain pointed at a deployment |  | without the person's own words |
+| `cli` | Vercel's CLI on this Mac, installed or updated with npm and read back by its version |  | installs Node.js, or anything but Vercel's CLI |
+| `login` | Vercel's CLI signed in on this Mac: by a sign-in the person approves in the browser, or with the token the host holds |  | a password or a token in a call, a note, an answer or a file |
 
 ## What it answers
 
@@ -75,6 +77,24 @@ With an `AgentRefusal`: a kind and reasons, each with its fix. `input` and `call
 
 Each change made to make this agent more precise, dated, with the regime run that measured it and what it
 made of what it was asked before and after (`TESTING.md`). Newest first.
+
+### 2026-12-06 · it sets its CLI up and signs it in
+
+Two actions about this Mac's CLI. `setup` (an act: craft and test) installs Vercel's CLI with `npm i -g vercel`, or
+updates one older than 68 with `npm i -g vercel@latest`, and reads it back by `--version`; with no npm it is refused as
+`device`, naming `brew install node`. `login` (any phase) says who is signed in; when nobody is, it starts Vercel's
+sign-in (`vercel login`, a device flow) in a session of its own and answers at once with a `signin` interaction, the page
+the person opens and the code it shows; a later `login`, or any call, reads it back, and a call refused meanwhile says
+where the sign-in waits. A sign-in that cannot start asks for a token instead: a `secret` interaction naming
+`VERCEL_TOKEN`, the one secret it declares (`secrets`). A token the host holds rides each CLI call's environment, never
+its words, and is withheld from every sentence the call says back. The `device` and `reach` refusals now name `setup`
+and `login`. Two kinds: `cli`, `login`. Granite e815472.
+
+Measured: on stand-in CLIs and npm (`Tests/Fixtures/standin`), the sign-in is answered in under a second with its page,
+outlives the call in its own session, and is read back once approved; a refused sign-in asks for the token; a token
+reaches the CLI's environment and no command line, answer or refusal, even when the CLI says it back; `setup` installs
+the CLI and a second call finds it there. Over the wire from an installed runner (`VERCEL_BUILD`), the same sign-in and
+token. No real login was run.
 
 ### 2026-12-05 · first cut
 

@@ -44,7 +44,7 @@ final class VercelAgentTests: XCTestCase {
         XCTAssertEqual(vercel.module, "VercelAgent")
         XCTAssertEqual(vercel.summary, VercelAgent.summary)
         XCTAssertEqual(vercel.lanes, 2)
-        XCTAssertEqual(vercel.makes.map(\.kind), ["link", "deployment", "env", "commit", "alias"])
+        XCTAssertEqual(vercel.makes.map(\.kind), ["link", "deployment", "env", "commit", "alias", "cli", "login"])
         XCTAssertEqual(Set(vercel.makes.map(\.kind)), Set(VercelMade.Kind.allCases.map(\.rawValue)), "every kind the core makes is declared")
     }
 
@@ -52,7 +52,8 @@ final class VercelAgentTests: XCTestCase {
         let vercel = AnyAgentPackage(VercelAgent.self)
         XCTAssertEqual(vercel.schema, .object([
             .init(name: "action", schema: .choice(["whoami", "status", "route", "watch", "inspect", "logs", "env", "list", "usage", "hosting",
-                                                   "link", "env-set", "redeploy", "retrigger", "deploy", "promote", "rollback", "alias", "env-rm"]), required: false),
+                                                   "link", "env-set", "redeploy", "retrigger", "deploy", "promote", "rollback", "alias", "env-rm",
+                                                   "setup", "login"]), required: false),
             .init(name: "project", schema: .string, required: false),
             .init(name: "team", schema: .string, required: false),
             .init(name: "commit", schema: .string, required: false),
@@ -80,7 +81,9 @@ final class VercelAgentTests: XCTestCase {
         let vercel = AnyAgentPackage(VercelAgent.self)
         XCTAssertEqual(vercel.phases, [.sourcing, .strategizing, .craft, .test])
         XCTAssertEqual(vercel.requires, [.internet])
-        XCTAssertEqual(vercel.keeps, "its routes: which team and project each folder's calls went to, so a folder routed once is not asked about again; names only, nothing of your login, on this Mac only")
+        XCTAssertEqual(vercel.keeps, "its routes: which team and project each folder's calls went to, so a folder routed once is not asked about again; and while a sign-in it started waits for you, that sign-in's page, code and the CLI's output, gone once you are signed in. Names only, never a token, on this Mac only")
+        XCTAssertEqual(vercel.secrets, [AgentSecret(name: "VERCEL_TOKEN", why: VercelAgent.token.why, url: "https://vercel.com/account/tokens")],
+                       "the one secret it may ask the host for, by the name the CLI reads")
         XCTAssertEqual(Set(VercelMoment.allCases.map(\.rawValue)), Set(AgentPhase.allCases.map(\.rawValue)), "the core's moments are Granite's phases, by name")
         XCTAssertEqual(VercelMoment.allCases.filter(\.quiet).map(\.rawValue), AgentPhase.allCases.filter { !$0.changes }.map(\.rawValue),
                        "where the core only looks is where Granite says nothing changes")
@@ -99,7 +102,11 @@ final class VercelAgentTests: XCTestCase {
                       "A value never rides a call", "`from`", "never ask the person to paste one", "never write one in a field",
                       "You do not choose a variable's type", "never as a secret",
                       "`promote`, `rollback`, `alias`", "`env-rm` run only when the person's own request asks for it",
-                      "ask the person, never guess", "`npx --yes vercel@latest`", "takes no token: never ask the person for one",
+                      "ask the person, never guess", "`npx --yes vercel@latest`", "`VERCEL_TOKEN`, which reaches the CLI unseen",
+                      "never ask the person to paste a token or a password into the chat", "It sets the CLI up and signs it in itself",
+                      "`setup` installs the CLI with npm while the work is under way", "`login`, in any phase",
+                      "answers at once with the page the person opens to approve it", "then call again", "asks the person for a token by its name",
+                      "(and signs in, with `login`)", "`reach` when nobody is signed in (call `login`)", "`device` when there is no CLI (call `setup`",
                       "`vercel login`", "`reach`", "`device`", "`call` is yours to correct", "`expected`", "`made`", "`problems`",
                       "never call live what `problems` says is not"] {
             XCTAssertTrue(guide.contains(words), "the guide says \(words)")
@@ -236,6 +243,73 @@ final class VercelAgentTests: XCTestCase {
         let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(Set(object.keys), ["action", "deployment", "live", "paths", "notes", "made", "expected", "problems"], "only what the action found is said")
         XCTAssertEqual(try JSONDecoder().decode(VercelResult.self, from: data), result)
+    }
+
+    // MARK: Setup and sign-in
+
+    func testASignInAndATokenAskedForKeepTheStandardInAQuietPhase() throws {
+        var started = VercelOutcome(.login)
+        started.interactions = [.signin(url: "https://vercel.com/oauth/device?user_code=WDJB-MJHT", code: "WDJB-MJHT")]
+        var asked = VercelOutcome(.login)
+        asked.expected = [VercelExpected(.login, "vercel")]
+        asked.interactions = [.token]
+        asked.problems = [VercelProblem("login", "x")]
+        var installed = VercelOutcome(.setup)
+        installed.expected = [VercelExpected(.cli, "vercel")]
+        installed.made = [VercelMade(.cli, "vercel")]
+        for outcome in [started, asked, installed] {
+            let data = try JSONEncoder().encode(VercelResult(outcome))
+            guard case .object(let answer)? = AgentJSON(data: data) else { return XCTFail("not an object") }
+            XCTAssertEqual(AgentAnswerCheck.problems(in: answer, word: "vercel", makes: VercelAgent.makes, directory: "/tmp", quiet: .sourcing,
+                                                     secrets: VercelAgent.secrets), [], outcome.facts.action)
+        }
+        XCTAssertEqual(VercelResult(started).interactions, [.signin(url: "https://vercel.com/oauth/device?user_code=WDJB-MJHT", code: "WDJB-MJHT", title: "Sign in to Vercel")])
+        let secret = try XCTUnwrap(VercelResult(asked).interactions.first)
+        XCTAssertEqual(secret, .secret(VercelAgent.token, title: "Vercel token"))
+        XCTAssertEqual(secret.name, "VERCEL_TOKEN")
+        XCTAssertEqual(secret.url, "https://vercel.com/account/tokens")
+        let keys = try XCTUnwrap(try JSONSerialization.jsonObject(with: JSONEncoder().encode(secret)) as? [String: Any]).keys
+        XCTAssertTrue(Set(keys).isSubset(of: AgentInteraction.secretKeys), "a secret is asked for by name and never held: \(keys)")
+
+        // A host that has not been told of the secret refuses the answer: the declaration is what lets it through.
+        guard case .object(let answer)? = AgentJSON(data: try JSONEncoder().encode(VercelResult(asked))) else { return XCTFail("not an object") }
+        XCTAssertFalse(AgentAnswerCheck.problems(in: answer, word: "vercel", makes: VercelAgent.makes, directory: "/tmp").isEmpty)
+        XCTAssertNil((try JSONSerialization.jsonObject(with: JSONEncoder().encode(VercelResult(VercelOutcome(.whoami)))) as? [String: Any])?["interactions"],
+                     "an answer that asks nothing says nothing of it")
+    }
+
+    /// The token rides the host's offer, reaches the CLI's environment, and is said nowhere: not in the call, not in
+    /// the answer, not when the CLI says it back.
+    func testATokenTheHostHoldsReachesTheCLIAndNeverTheAnswer() async throws {
+        let folder = try folder(linked: true)
+        let state = folder.appendingPathComponent("standin")
+        try FileManager.default.createDirectory(at: state, withIntermediateDirectories: true)
+        let token = "made-up-token-0000-roster"
+        try Data(token.utf8).write(to: state.appendingPathComponent("token"))
+        let standin = RecordedCLI.fixtures.deletingLastPathComponent().appendingPathComponent("standin")
+        let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        setenv("PATH", standin.path + ":/usr/bin:/bin", 1)
+        setenv("STANDIN_STATE", state.path, 1)
+        setenv("STANDIN_ECHO", "1", 1)
+        defer { setenv("PATH", path, 1); unsetenv("STANDIN_STATE"); unsetenv("STANDIN_ECHO") }
+        let host = AgentHost(directory: folder.appendingPathComponent("site").path, phase: .sourcing, support: folder.appendingPathComponent("support").path,
+                             secrets: ["VERCEL_TOKEN": token, "SOMETHING_ELSE": "made-up-other-value"])
+        let vercel = AnyAgentPackage(VercelAgent.self)
+        let answer = try await vercel.perform(Data(#"{"action": "login"}"#.utf8), host: host)
+        let result = try JSONDecoder().decode(VercelResult.self, from: answer)
+        XCTAssertEqual(result.facts.login, LoginFact(state: "signed-in", via: "token"))
+        XCTAssertEqual(result.facts.user, "mara", "the stand-in signed in on the token in its environment")
+        XCTAssertFalse(String(decoding: answer, as: UTF8.self).contains(token))
+        do {
+            _ = try await vercel.perform(Data(#"{"action": "env"}"#.utf8), host: host)
+            XCTFail("the stand-in answers no env")
+        } catch {
+            let refusal = try XCTUnwrap(AgentRefusal.of(error), "\(error)")
+            XCTAssertTrue(refusal.reasons.joined().contains("[secret VERCEL_TOKEN]"), "said back by the CLI, and withheld: \(refusal.reasons)")
+            XCTAssertFalse("\(error)".contains(token))
+        }
+        let argv = try String(contentsOf: state.appendingPathComponent("argv.log"), encoding: .utf8)
+        XCTAssertFalse(argv.contains(token), "never a word of a command: \(argv)")
     }
 
     func testABigAnswerIsFittedNotCut() throws {

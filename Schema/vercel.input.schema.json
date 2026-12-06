@@ -4,7 +4,7 @@
   "description" : "Every field a call to vercel may give; `directory` is Craft's, never the model's.",
   "properties" : {
     "action" : {
-      "description" : "what to do; left out, the phase chooses (where the site stands, the route for a plan, or the watch). Looks: `whoami`, `status`, `route`, `watch`, `inspect`, `logs`, `env`, `list`, `usage`, `hosting`. Acts: `link`, `env-set`, `redeploy`, `retrigger`, `deploy`. Only on the person's own words: `promote`, `rollback`, `alias`, `env-rm`",
+      "description" : "what to do; left out, the phase chooses (where the site stands, the route for a plan, or the watch). Looks: `whoami`, `status`, `route`, `watch`, `inspect`, `logs`, `env`, `list`, `usage`, `hosting`. Acts: `link`, `env-set`, `redeploy`, `retrigger`, `deploy`. Only on the person's own words: `promote`, `rollback`, `alias`, `env-rm`. This Mac's CLI: `setup` installs it (an act), `login` says who is signed in or starts the sign-in (any phase)",
       "enum" : [
         "whoami",
         "status",
@@ -24,7 +24,9 @@
         "promote",
         "rollback",
         "alias",
-        "env-rm"
+        "env-rm",
+        "setup",
+        "login"
       ],
       "type" : "string"
     },

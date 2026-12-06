@@ -67,6 +67,35 @@ final class VercelBuildTests: XCTestCase {
             XCTAssertEqual(refusal.kind, .device)
             XCTAssertTrue(refusal.reasons.first?.contains("npm i -g vercel") == true, "\(refusal)")
         }
+
+        // The sign-in over the wire, on the stand-in CLI: started on its own by the runner, answered with its page,
+        // and still waiting once the runner has answered and gone.
+        let standin = RecordedCLI.fixtures.deletingLastPathComponent().appendingPathComponent("standin")
+        let state = try Self.folder()
+        environment["PATH"] = standin.path + ":/usr/bin:/bin"
+        environment["STANDIN_STATE"] = state.path
+        let signing = AgentProcess(executable: executable, environment: environment)
+        let started = try await signing.perform(word: "vercel", input: Data(#"{"action": "login"}"#.utf8),
+                                                host: AgentHost(directory: site.path, phase: .sourcing, support: support.path))
+        let answer = try XCTUnwrap(try JSONSerialization.jsonObject(with: started) as? [String: Any])
+        let signin = try XCTUnwrap((answer["interactions"] as? [[String: Any]])?.first, "\(answer)")
+        XCTAssertEqual(signin["kind"] as? String, "signin")
+        XCTAssertEqual(signin["url"] as? String, "https://vercel.com/oauth/device?user_code=WDJB-MJHT")
+        XCTAssertEqual(signin["code"] as? String, "WDJB-MJHT")
+        let kept = try XCTUnwrap(LoginState.read(support.path), "kept in the host's folder for the agent")
+        defer { kill(-kept.process.pid, SIGKILL) }
+        XCTAssertEqual(kill(kept.process.pid, 0), 0, "the runner has answered and gone; the sign-in still waits for the person")
+
+        // A token the host holds crosses the wire in `perform`, reaches the CLI's environment, and is in no answer.
+        let token = "made-up-token-0000-wire"
+        try Data(token.utf8).write(to: state.appendingPathComponent("token"))
+        let held = try await signing.perform(word: "vercel", input: Data(#"{"action": "login"}"#.utf8),
+                                             host: AgentHost(directory: site.path, support: support.path, secrets: ["VERCEL_TOKEN": token]))
+        let signed = try JSONDecoder().decode(VercelResult.self, from: held)
+        XCTAssertEqual(signed.facts.login, LoginFact(state: "signed-in", via: "token"))
+        XCTAssertEqual(signed.facts.user, "mara")
+        XCTAssertFalse(String(decoding: held, as: UTF8.self).contains(token))
+        XCTAssertFalse(try String(contentsOf: state.appendingPathComponent("argv.log"), encoding: .utf8).contains(token), "never on a command line")
     }
 
     static func folder() throws -> URL {

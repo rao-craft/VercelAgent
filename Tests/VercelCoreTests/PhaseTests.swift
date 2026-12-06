@@ -57,12 +57,14 @@ final class PhaseTests: XCTestCase {
         XCTAssertEqual(outcome.facts.action, "env")
     }
 
-    func testEveryLookRunsWhereNothingMayChange() {
+    func testEveryLookAndTheLoginRunWhereNothingMayChange() {
         for action in VercelAction.allCases where !action.acts {
             XCTAssertFalse(action.needsWords, action.rawValue)
         }
-        XCTAssertEqual(VercelAction.allCases.filter(\.acts).map(\.rawValue), ["link", "env-set", "redeploy", "retrigger", "deploy", "promote", "rollback", "alias", "env-rm"])
-        XCTAssertEqual(VercelAction.allCases.filter { !$0.acts }.map(\.rawValue), ["whoami", "status", "route", "watch", "inspect", "logs", "env", "list", "usage", "hosting"])
+        XCTAssertEqual(VercelAction.allCases.filter(\.acts).map(\.rawValue), ["link", "env-set", "redeploy", "retrigger", "deploy", "promote", "rollback", "alias", "env-rm", "setup"],
+                       "installing the CLI is an act")
+        XCTAssertEqual(VercelAction.allCases.filter { !$0.acts }.map(\.rawValue), ["whoami", "status", "route", "watch", "inspect", "logs", "env", "list", "usage", "hosting", "login"],
+                       "a sign-in changes no project, and a question has no plan to put it in")
     }
 
     func testAnActingCallWhereNothingMayChangeIsRefusedWithItsPlanStep() async {

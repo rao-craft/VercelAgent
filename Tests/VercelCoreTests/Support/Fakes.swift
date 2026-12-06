@@ -122,6 +122,54 @@ final class FakeClock: VercelClock, @unchecked Sendable {
     }
 }
 
+/// The tools on the made-up PATH, by name: a test, or a command it answers (an install), changes them.
+final class Tools: @unchecked Sendable {
+    private let lock = NSLock()
+    private var names: Set<String>
+    init(_ names: Set<String>) { self.names = names }
+    var all: Set<String> {
+        get { lock.withLock { names } }
+        set { lock.withLock { names = newValue } }
+    }
+    func contains(_ name: String) -> Bool { lock.withLock { names.contains(name) } }
+}
+
+/// Starts nothing: a sign-in "started" here prints what the test says into its log, and is alive until the test ends it.
+final class FakeDetacher: Detaching, @unchecked Sendable {
+    private let lock = NSLock()
+    private var running: Set<Int32> = []
+    private var next: Int32 = 4000
+    private var commands: [Command] = []
+    /// What the next process prints into its log when it starts; nil prints nothing.
+    var prints: String? = "\n  Visit https://vercel.com/oauth/device?user_code=WDJB-MJHT\n\nWaiting for authentication...\n"
+    /// Whether the next process is still running once it has printed.
+    var stays = true
+
+    var started: [Command] { lock.withLock { commands } }
+    var ended: [Int32] = []
+
+    func start(_ command: Command, log: String) throws -> DetachedProcess {
+        try Data((prints ?? "").utf8).write(to: URL(fileURLWithPath: log))
+        return lock.withLock {
+            commands.append(command)
+            next += 1
+            if stays { running.insert(next) }
+            return DetachedProcess(pid: next, started: Double(next))
+        }
+    }
+
+    func alive(_ process: DetachedProcess) -> Bool { lock.withLock { running.contains(process.pid) } }
+
+    func end(_ process: DetachedProcess) {
+        lock.withLock {
+            if running.remove(process.pid) != nil { ended.append(process.pid) }
+        }
+    }
+
+    /// The process leaves on its own, as a CLI does once the person approves or the code runs out.
+    func leave(_ pid: Int32) { _ = lock.withLock { running.remove(pid) } }
+}
+
 final class Lines: @unchecked Sendable {
     private let lock = NSLock()
     private var said: [String] = []
@@ -142,10 +190,17 @@ final class World {
     let http = FakeHTTP()
     let clock = FakeClock()
     let notes = Lines()
+    let detacher = FakeDetacher()
     let folder: URL
     let support: URL
-    var tools: Set<String> = ["vercel", "git"]
+    let toolbox = Tools(["vercel", "git"])
+    var tools: Set<String> {
+        get { toolbox.all }
+        set { toolbox.all = newValue }
+    }
     var environment: [String: String] = [:]
+    /// The token the host holds for the agent, when the test gives one.
+    var token: String?
 
     init(file: StaticString = #filePath, line: UInt = #line) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("vercel-core-tests-\(UUID().uuidString)", isDirectory: true)
@@ -158,9 +213,12 @@ final class World {
     deinit { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
 
     var run: VercelRun {
-        let tools = tools
-        let finder = ToolFinder(environment: ["PATH": "/made/up/bin"], isExecutable: { tools.contains(($0 as NSString).lastPathComponent) })
-        return VercelRun(runner: runner, http: http, clock: clock, finder: finder, environment: environment, note: notes.say)
+        let tools = toolbox
+        let finder = ToolFinder(environment: ["PATH": "/made/up/bin"], isExecutable: {
+            $0.hasPrefix("/made/up/bin/") ? tools.contains(($0 as NSString).lastPathComponent) : tools.contains($0)
+        })
+        return VercelRun(runner: runner, http: http, clock: clock, finder: finder, environment: environment,
+                         token: HeldSecret(VercelCLI.tokenName, token), detacher: detacher, note: notes.say)
     }
 
     func request(_ action: VercelAction? = nil, moment: VercelMoment? = nil, ask: String? = nil, _ fill: (inout VercelRequest) -> Void = { _ in }) -> VercelRequest {

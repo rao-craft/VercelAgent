@@ -1,7 +1,7 @@
 # VercelAgent reference
 
-How the `vercel` agent is found, what a call takes and answers, each action step by step, how it routes, refuses and
-keeps a value out of sight, and how to test it. What it is for is in the [README](../README.md); the agent standard it
+How the `vercel` agent is found, what a call takes and answers, each action step by step, how it sets its CLI up and
+signs it in, how it routes, refuses and keeps a value out of sight, and how to test it. What it is for is in the [README](../README.md); the agent standard it
 follows is in [Schema/Vercel.md](../Schema/Vercel.md). The machinery is a library of its own, `VercelCore` (no
 Granite), so it can be lifted into anything else.
 
@@ -30,7 +30,8 @@ the person's words and the phase of the turn ride the host's offer, never the ca
 ```swift
 public static let phases: [AgentPhase] = [.sourcing, .strategizing, .craft, .test]
 public static let requires: [AgentRequirement] = [.internet]
-public static let keeps: String? = "its routes: which team and project each folder's calls went to, …"
+public static let keeps: String? = "its routes: which team and project each folder's calls went to, …; and while a sign-in it started waits for you, …"
+public static let secrets: [AgentSecret] = [token]   // VERCEL_TOKEN: the one secret it may ask the host for
 ```
 
 - **Every phase.** The host says which phase a call was made in (`context.host.phase`, never a field of the call).
@@ -52,6 +53,8 @@ public static let keeps: String? = "its routes: which team and project each fold
   > check the health route: `vercel` with {"action": "env-set", "name": "NEXT_PUBLIC_API_URL", "from":
   > ".env.local"}", then make the call when the plan is carried out.
 
+- **Signing in runs anywhere.** `login` changes nothing of a project, so it runs in every phase: a question whose
+  answer needs Vercel has no plan to put a sign-in in. `setup` installs software, so it is an act like the others.
 - **The internet.** A host that reads `requires` leaves it out of a turn while the machine is offline.
 
 ## What a call takes
@@ -73,11 +76,13 @@ public static let keeps: String? = "its routes: which team and project each fold
 | `seconds` | optional | how long `watch` waits, 5 to 3600; 600 when left out |
 | `create` | optional | `true` lets `link` make a project the team does not have |
 
-There is no field for a value and no field for a token.
+There is no field for a value and no field for a token. A token the host holds rides its offer
+(`context.host.secret("VERCEL_TOKEN")`), never the call: see [This Mac's CLI](#this-macs-cli-setup-and-login).
 
 ## The actions
 
-Every call starts with `vercel whoami --json`. When nobody is signed in, nothing else is run.
+Every call but `setup` and `login` starts with `vercel whoami --json`. When nobody is signed in, nothing else is run,
+and the refusal names `login` (and, while a sign-in the agent started waits for the person, the page it waits at).
 
 ### Looks: any phase, nothing changed
 
@@ -135,6 +140,41 @@ With `deployment`, steps 1 to 3 are skipped.
 An acting answer carries `expected` (what the call asked for), `made` (what the read-back showed) and `problems`.
 What is expected and not made is the measure of a call that fell short.
 
+### This Mac's CLI: `setup` and `login`
+
+| Action | Phases | What it does | Read back by |
+|---|---|---|---|
+| `setup` | craft, test (an act) | With `vercel` on the PATH at 68 or later: nothing (`did: present`). Older: `npm i -g vercel@latest` (`updated`). None: `npm i -g vercel` (`installed`), with 900 seconds for the CLI's native download. No npm: refused as `device`, naming `brew install node` | `vercel --version` of the CLI on the PATH, else of `$(npm prefix -g)/bin/vercel`, said as a `path` problem: calls go through npx until the PATH holds that folder |
+| `login` | any | With a token the host holds: `whoami` on it. Otherwise `whoami` on the CLI's own login, and with nobody signed in the CLI's sign-in started on its own and answered with its page | `vercel whoami --json` |
+
+`login` in full:
+
+1. A token the host holds (`VERCEL_TOKEN`): `whoami --json` with the token in the CLI's environment. Signed in:
+   `made` login, `login.via: token`. Refused: a `secret` interaction asks the person for a new one, with a `login`
+   problem.
+2. Otherwise `whoami --json` on the CLI's own login. Signed in: `made` login, `login.via: cli`; a sign-in the agent
+   started that still runs is ended, and its files go.
+3. Nobody signed in, and a sign-in the agent started under 15 minutes ago still running: that one is answered again
+   (`did: waiting`). The process is checked by its id and its start time, so another process given the same id is
+   never taken for it.
+4. Otherwise `vercel login --non-interactive --no-color` is started in a session of its own (`POSIX_SPAWN_SETSID`), in
+   the folder the host keeps for the agent, its standard input closed and its output into `login.log` there.
+   `login.json` (`vercel-login/1`) keeps its process, when it started and, once given, its page. A host that ends the
+   call's process group leaves it running.
+5. The call reads `login.log` every quarter second for up to 45 seconds for the page. With no terminal the CLI prints
+   `Visit https://…?user_code=CODE`; with one, `Visit <host/path> and enter CODE`; both are read, and a `Learn More`
+   link of an error is not taken for a page. Found: answered at once with a `signin` interaction (`url`, `code`),
+   `did: started`, while the CLI goes on waiting for the person. Not yet: `did: starting`, and the next `login`
+   answers the page.
+6. The sign-in left before giving a page: `whoami` again (it may have signed in some other way); else the network is
+   a `reach` refusal, and anything else asks for a token instead: a `secret` interaction naming `VERCEL_TOKEN`, with
+   the CLI's words in a `login` problem.
+
+The person approves at the page; the CLI saves its own login and leaves. The next call, of any action, reads it back
+by its `whoami`, and the sign-in's files go. A call refused meanwhile says where the sign-in waits. The CLI may open
+the page in the browser itself, as `vercel login` does in a terminal; the host shows it either way. The page's shape is
+read from the CLI's own source (68.6.0): the real `vercel login` was never run.
+
 ## The person's own words
 
 `promote`, `rollback`, `alias` and `env-rm` are refused as `call` unless the ask the host hands over
@@ -153,6 +193,10 @@ and let the person ask.
   a value, so it is dropped as the output is read.
 - Every sentence of an answer and of a refusal is passed through a redactor that holds the value, so a CLI or a health
   route that echoes it cannot put it in what is said.
+- A token the person entered into the host (`VERCEL_TOKEN`) is handed to the call beside it, by name, and put into each
+  CLI call's environment, where the CLI reads it: never an argument, a label, a note, an answer or a file. A command
+  printed says `[secret VERCEL_TOKEN]`, and so does every sentence the call answers or refuses with, should the CLI say
+  it back; Granite's runner withholds it from the whole answer as well. `git` never gets it.
 
 The type is the name's:
 
@@ -182,6 +226,7 @@ work, is kept:
 
 - `vercel` when it is on the PATH the agent was started with, else `npx --yes vercel@latest`. Neither is a path
   written in the agent.
+- On the CLI's own login, or with `VERCEL_TOKEN` in each call's environment when the host holds that token.
 - Every call carries `--non-interactive --no-color`, and `--scope <team>` once the team is known.
 - Standard input is closed, or holds a value and is then closed. Nothing can wait on a prompt.
 - Each call has 120 seconds (`deploy` 300, `promote` and `rollback` 240). A call that gives no answer is ended and
@@ -191,8 +236,8 @@ work, is kept:
 
 | Kind | When | The fix it names |
 |---|---|---|
-| `device` | No `vercel` and no `npx`; a CLI too old for a flag the agent uses | `brew install node`, `npm i -g vercel`; `npm i -g vercel@latest` |
-| `reach` | Nobody signed in; the network; a call that gave no answer; a push that was refused | `vercel login`, or try again |
+| `device` | No `vercel` and no `npx`; a CLI too old for a flag the agent uses; `setup` with no npm, or npm that may not write its folder | call `setup`, or `brew install node` and `npm i -g vercel`; `npm i -g vercel@latest`; `npm config set prefix` |
+| `reach` | Nobody signed in; the host's token refused; the network; a call that gave no answer; a push that was refused | call `login` (or `vercel login` in a terminal), or try again |
 | `call` | Which team or project (with the candidates); a missing field; an acting call in a quiet phase (with the plan step); an action that needs the person's words; what the CLI itself refused, in its words | the call changed |
 
 ## What an answer looks like
@@ -228,10 +273,32 @@ An `env-set`:
 }
 ```
 
+A `login` that started the sign-in:
+
+```json
+{
+  "action": "login", "did": "started",
+  "login": {"state": "waiting", "via": "browser", "url": "https://vercel.com/oauth/device?user_code=WDJB-MJHT",
+            "code": "WDJB-MJHT", "started": "2026-12-06T10:00:00Z"},
+  "interactions": [{"kind": "signin", "url": "https://vercel.com/oauth/device?user_code=WDJB-MJHT", "code": "WDJB-MJHT",
+                    "title": "Sign in to Vercel"}],
+  "notes": ["Vercel's sign-in is started: the person opens https://vercel.com/oauth/device?user_code=WDJB-MJHT (it shows the code WDJB-MJHT) and approves it, and the CLI is signed in once they have. Then call again: `login`, or any call, reads it back.",
+            "A token works instead: the person enters one into the host as the secret `VERCEL_TOKEN` (made at https://vercel.com/account/tokens), never into the chat."],
+  "paths": [], "made": [], "expected": [], "problems": []
+}
+```
+
+A token asked for (never held):
+
+```json
+{"kind": "secret", "name": "VERCEL_TOKEN", "url": "https://vercel.com/account/tokens", "title": "Vercel token",
+ "why": "signs Vercel's CLI in as you for this agent's calls, in place of the browser sign-in; it reaches the CLI's environment and nothing else"}
+```
+
 `made[].state` is `written`, `rewritten` or `unchanged` for a link (a file), `removed` for a variable taken away, and
-`unchanged` for everything made on Vercel: the standard's states are about files, and those have none. `did` says what
-happened to them. `problems[].kind` is one of `not-pushed`, `no-deployment`, `timeout`, `failed`, `canceled`, `live`,
-`health`, `target`, `read-back`, `logs`, `trim`.
+`unchanged` for everything made on Vercel or on this Mac (the CLI, its login): the standard's states are about files,
+and those have none. `did` says what happened to them. `problems[].kind` is one of `not-pushed`, `no-deployment`,
+`timeout`, `failed`, `canceled`, `live`, `health`, `target`, `read-back`, `logs`, `path`, `login`, `trim`.
 
 An answer is kept under 20,000 characters: its longest list is halved until it fits, and `problems` says `trim`.
 
@@ -244,6 +311,7 @@ An answer is kept under 20,000 characters: its longest list is halved until it f
 | `CommandRunning` | `ProcessRunner` | every CLI call and every git call |
 | `HTTPChecking` | `URLSessionChecker` | the live address and the health route, asked from outside |
 | `VercelClock` | `SystemClock` | the watch's time and its waits |
+| `Detaching` | `ProcessDetacher` | the CLI's sign-in, started so that it outlives the call |
 
 ```swift
 let run = VercelRun.live()

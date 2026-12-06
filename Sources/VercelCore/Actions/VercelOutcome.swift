@@ -89,7 +89,8 @@ public struct HostingFact: Codable, Sendable, Equatable {
 public struct VercelFacts: Codable, Sendable, Equatable {
     public var action: String
     /// What an acting call did, in a word: `linked`, `added`, `replaced`, `removed`, `redeployed`, `retriggered`,
-    /// `deployed`, `promoted`, `rolled-back`, `aliased`.
+    /// `deployed`, `promoted`, `rolled-back`, `aliased`; `installed`, `updated`, `present` (setup); `signed-in`,
+    /// `started`, `waiting`, `starting`, `asked` (login).
     public var did: String?
     public var user: String?
     public var team: String?
@@ -118,13 +119,17 @@ public struct VercelFacts: Codable, Sendable, Equatable {
     public var needsWord: [String]?
     /// The seconds a watch took.
     public var waited: Int?
+    /// This Mac's CLI, as `setup` found or left it.
+    public var cli: CLIFact?
+    /// The CLI's login, as `login` found or left it.
+    public var login: LoginFact?
 
     public init(action: String) { self.action = action }
 }
 
 /// One thing an acting call made and read back, as the answer standard counts it.
 public struct VercelMade: Sendable, Equatable {
-    public enum Kind: String, Sendable, CaseIterable { case link, deployment, env, commit, alias }
+    public enum Kind: String, Sendable, CaseIterable { case link, deployment, env, commit, alias, cli, login }
     /// A file the call wrote into the folder is `written` or `rewritten`; `removed` is a thing taken away. A thing
     /// made on Vercel has no file: it is `remote`, which the agent says in the standard's words (`VercelResult`).
     public enum State: String, Sendable { case written, rewritten, unchanged, removed, remote }
@@ -147,14 +152,14 @@ public struct VercelExpected: Sendable, Equatable {
 
 public struct VercelProblem: Sendable, Equatable {
     /// One lowercase word: `not-pushed`, `no-deployment`, `timeout`, `failed`, `canceled`, `live`, `health`, `target`,
-    /// `read-back`, `logs`.
+    /// `read-back`, `logs`, `path`, `login`.
     public var kind: String
     public var text: String
     public init(_ kind: String, _ text: String) { self.kind = kind; self.text = text }
 }
 
-/// What a call answers: its facts, what to know in a sentence each, and for an acting call what it was asked for,
-/// what it made (each read back) and what it could only do in part.
+/// What a call answers: its facts, what to know in a sentence each, for an acting call what it was asked for, what it
+/// made (each read back) and what it could only do in part, and what it asks the person to do.
 public struct VercelOutcome: Sendable, Equatable {
     public var facts: VercelFacts
     public var notes: [String] = []
@@ -163,6 +168,8 @@ public struct VercelOutcome: Sendable, Equatable {
     public var problems: [VercelProblem] = []
     /// The files the call wrote in the host's folder, relative to it.
     public var paths: [String] = []
+    /// What the person is asked to do: a sign-in to approve, a token to enter.
+    public var interactions: [VercelInteraction] = []
 
     public init(_ action: VercelAction) { facts = VercelFacts(action: action.rawValue) }
 }

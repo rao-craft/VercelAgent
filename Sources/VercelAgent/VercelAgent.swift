@@ -3,19 +3,25 @@
 //        whether it is live, what a failed build logged, which variables are set (by name), what a team has and uses,
 //        and whether a domain or a folder is on Vercel. The acts link a folder, set a variable, redeploy, push an
 //        empty commit, deploy a preview, and on the person's own words promote, roll back, point a domain or remove a
-//        variable. Every act reads back what it did.
+//        variable. Every act reads back what it did. It sets its CLI up (`setup`) and signs it in (`login`) itself.
 //  IN:   Input: the action and its fields. Beside it, from the host: its folder, the person's ask, the phase of its
-//        work the call was made in, and the folder it keeps for the agent.
-//  OUT:  VercelResult: `granite-answer/1` (paths, notes, made, expected, problems) and the agent's own facts: the
-//        team and project and why, the deployment and its state, what the live address and its health route answered,
-//        variables by name, a log's last lines.
+//        work the call was made in, the folder it keeps for the agent, and the token it holds for it, if any.
+//  OUT:  VercelResult: `granite-answer/1` (paths, notes, made, expected, problems, interactions) and the agent's own
+//        facts: the team and project and why, the deployment and its state, what the live address and its health route
+//        answered, variables by name, a log's last lines, the CLI and its login.
 //  PIN:  IT READS THE MOMENT (2026-12-05). A call that names no action does its phase's work: where the site stands
 //        while a turn sources, the route while it plans, the head commit's deployment watched to its end while it
 //        tests. Where nothing may change (sourcing, strategizing) every call only looks, and an acting one is refused
 //        as `call` with the plan step that would do it. Called with no phase, it does as asked.
-//  PIN:  A SECRET NEVER RIDES A CALL. The agent runs Vercel's own CLI on the CLI's own login: it reads, takes and
-//        prints no token. A variable's value is read on this Mac from a file or the environment by its NAME, goes to
-//        the CLI's standard input, and is in no call, note, refusal or answer; `env` reads names, never values.
+//  PIN:  A SECRET NEVER RIDES A CALL. The agent runs Vercel's own CLI on the CLI's own login, or on a token the person
+//        entered into the host (`VERCEL_TOKEN`, the one secret it declares), which goes into each CLI call's
+//        environment and nowhere else: never an argument, a note, an answer or a file. A variable's value is read on
+//        this Mac from a file or the environment by its NAME, goes to the CLI's standard input, and is in no call,
+//        note, refusal or answer; `env` reads names, never values.
+//  PIN:  IT SETS UP AND SIGNS IN ITSELF (2026-12-06). `setup` installs the CLI with npm where the work may change
+//        things. `login`, in any phase, starts Vercel's sign-in on its own and answers at once with the page the person
+//        opens (`signin`); a later call reads it back. When no sign-in can start, or a token was refused, it asks for a
+//        token by name (`secret`), which the host takes. The device and reach refusals name `setup` and `login`.
 //  PIN:  THE CLI BY ITS NAME. `vercel` when it is on the PATH the host hands the agent, else `npx --yes
 //        vercel@latest`: never a path written here. Always non-interactive, each call under a time limit.
 //  PIN:  THE PERSON'S WORDS, NOT THE MODEL'S. `promote`, `rollback`, `alias` and `env-rm` run only when the ask the
@@ -70,9 +76,9 @@ public struct VercelAgent: GraniteAgentPackage {
     public typealias Compute = Void
 
     public static let word = "vercel"
-    public static let summary = "looks after a site on Vercel, in any phase: it says where the site stands and whether the last push is live, watches a commit's deployment until it is ready or failed and then asks the live address and its health route, reads a failed build's log, sets a variable from a file with the type its name needs (never a value in a call), links, redeploys and deploys a preview, and promotes, rolls back, points a domain or removes a variable only when you asked for it."
+    public static let summary = "looks after a site on Vercel, in any phase: it says where the site stands and whether the last push is live, watches a commit's deployment until it is ready or failed and then asks the live address and its health route, reads a failed build's log, sets a variable from a file with the type its name needs (never a value in a call), links, redeploys and deploys a preview, and promotes, rolls back, points a domain or removes a variable only when you asked for it. It installs Vercel's CLI and starts its sign-in itself."
     public static let fields = [
-        "action": "what to do; left out, the phase chooses (where the site stands, the route for a plan, or the watch). Looks: `whoami`, `status`, `route`, `watch`, `inspect`, `logs`, `env`, `list`, `usage`, `hosting`. Acts: `link`, `env-set`, `redeploy`, `retrigger`, `deploy`. Only on the person's own words: `promote`, `rollback`, `alias`, `env-rm`",
+        "action": "what to do; left out, the phase chooses (where the site stands, the route for a plan, or the watch). Looks: `whoami`, `status`, `route`, `watch`, `inspect`, `logs`, `env`, `list`, `usage`, `hosting`. Acts: `link`, `env-set`, `redeploy`, `retrigger`, `deploy`. Only on the person's own words: `promote`, `rollback`, `alias`, `env-rm`. This Mac's CLI: `setup` installs it (an act), `login` says who is signed in or starts the sign-in (any phase)",
         "project": "the Vercel project by name; left out, the folder's own (its link, the route kept for it, or the project connected to its repository). With `list`, the project whose deployments are listed",
         "team": "the team's slug, when the project's name is in more than one team or a new project is made; left out, the project's own team",
         "commit": "a commit of the folder's repository, full or short, for `watch`, `inspect`, `logs`, `redeploy` or `list`; left out, the head commit",
@@ -116,8 +122,8 @@ public struct VercelAgent: GraniteAgentPackage {
         `retrigger` pushes an empty commit when a push made no deployment; `deploy` sends the folder as a preview, to \
         production only with `production: true`; a project's first deployment is always production, so it is made only \
         with `production: true`. \
-        In a question and while a plan is written it only looks: an acting call there is refused with the plan step \
-        that would do it, so put that step in the plan. \
+        In a question and while a plan is written it only looks (and signs in, with `login`): an acting call there is \
+        refused with the plan step that would do it, so put that step in the plan. \
         A value never rides a call. Give `from`, a file that holds it (`{"action": "env-set", "name": \
         "NEXT_PUBLIC_API_URL", "from": ".env.local"}` reads that file's `NEXT_PUBLIC_API_URL=` line) or the name of \
         an environment variable, and the agent hands it to Vercel unseen; `env` never shows a value either, so never \
@@ -130,11 +136,18 @@ public struct VercelAgent: GraniteAgentPackage {
         It routes itself: the call's `team` and `project`, else the folder's link, else the route it kept, else the \
         project connected to the folder's repository. When two fit it refuses and lists them: ask the person, never \
         guess. \
-        It runs Vercel's own CLI (`vercel`, or `npx --yes vercel@latest`) on the CLI's own login and takes no token: \
-        never ask the person for one. \
-        A refusal names its fix: `reach` when nobody is signed in (the person runs `vercel login` once) or Vercel did \
-        not answer in its time, tried again later; `device` when there is no CLI and no npx, the person's to install; \
-        `call` is yours to correct, so change the call and never repeat it. \
+        It runs Vercel's own CLI (`vercel`, or `npx --yes vercel@latest`) on the CLI's own login, or on a token the \
+        person entered into the host as `VERCEL_TOKEN`, which reaches the CLI unseen: never ask the person to paste a \
+        token or a password into the chat. \
+        It sets the CLI up and signs it in itself. `setup` installs the CLI with npm while the work is under way \
+        (Node.js is the person's: `brew install node`). `login`, in any phase, says who is signed in, or starts \
+        Vercel's sign-in (`vercel login`) and answers at once with the page the person opens to approve it, which the \
+        host shows them: tell the person to approve it, then call again, and `login` or any call reads it back. When \
+        no sign-in can start, or Vercel refused the token, `login` asks the person for a token by its name and the \
+        host takes it. \
+        A refusal names its fix: `reach` when nobody is signed in (call `login`) or Vercel did not answer in its time, \
+        tried again later; `device` when there is no CLI (call `setup`, or the person installs Node.js); `call` is \
+        yours to correct, so change the call and never repeat it. \
         An acting answer says what it was asked for in `expected`, what it read back in `made`, and what it could \
         only do in part in `problems`: a problem is not done, so say it, and never call live what `problems` says is \
         not.
@@ -142,7 +155,13 @@ public struct VercelAgent: GraniteAgentPackage {
     /// Every phase of a host's work. Where nothing may change it only looks: `VercelRun` refuses an acting action there.
     public static let phases: [AgentPhase] = [.sourcing, .strategizing, .craft, .test]
     public static let requires: [AgentRequirement] = [.internet]
-    public static let keeps: String? = "its routes: which team and project each folder's calls went to, so a folder routed once is not asked about again; names only, nothing of your login, on this Mac only"
+    public static let keeps: String? = "its routes: which team and project each folder's calls went to, so a folder routed once is not asked about again; and while a sign-in it started waits for you, that sign-in's page, code and the CLI's output, gone once you are signed in. Names only, never a token, on this Mac only"
+    /// The token Vercel's CLI reads from its environment, which the agent may ask the person to enter into the host.
+    public static let token = AgentSecret(name: VercelCLI.tokenName,
+                                          why: "signs Vercel's CLI in as you for this agent's calls, in place of the browser sign-in; it reaches the CLI's environment and nothing else",
+                                          url: VercelCLI.tokenPage)
+    /// The one secret it may ask for.
+    public static let secrets: [AgentSecret] = [token]
     public static let makes = [
         AgentMake(kind: "link", what: "the folder's link to a Vercel project, which its later calls and the CLI go by",
                   into: [".vercel/*", ".gitignore"], never: "leaves the token line or the `.env*` rule that linking writes, or makes a project the call did not ask for"),
@@ -153,6 +172,10 @@ public struct VercelAgent: GraniteAgentPackage {
         AgentMake(kind: "commit", what: "an empty commit pushed on the folder's branch, so Vercel builds a push that made no deployment",
                   into: [], never: "commits what is staged or edited"),
         AgentMake(kind: "alias", what: "a domain pointed at a deployment", into: [], never: "without the person's own words"),
+        AgentMake(kind: "cli", what: "Vercel's CLI on this Mac, installed or updated with npm and read back by its version",
+                  into: [], never: "installs Node.js, or anything but Vercel's CLI"),
+        AgentMake(kind: "login", what: "Vercel's CLI signed in on this Mac: by a sign-in the person approves in the browser, or with the token the host holds",
+                  into: [], never: "a password or a token in a call, a note, an answer or a file"),
     ]
     /// A call is the network's time, not the cores': two at once.
     public static let lanes: Int? = 2
@@ -166,8 +189,9 @@ public struct VercelAgent: GraniteAgentPackage {
             let task = Task {
                 do {
                     let host = context.host
+                    let token = HeldSecret(VercelCLI.tokenName, host.secret(VercelCLI.tokenName))
                     let result = try await Self.perform(input, directory: host.directory, ask: host.ask, phase: host.phase, support: host.support,
-                                                        run: VercelRun.live(note: host.note))
+                                                        run: VercelRun.live(token: token, note: host.note))
                     continuation.yield(.answered(result))
                     continuation.finish()
                 } catch {

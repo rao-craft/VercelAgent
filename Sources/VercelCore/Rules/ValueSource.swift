@@ -45,10 +45,15 @@ public enum ValueSource {
 /// Takes a value out of anything about to be said: an answer, a note, a refusal.
 public struct Redactor: Sendable {
     public var secrets: [String]
+    /// What is said in a value's place.
+    public var said: String
 
-    public init(_ secrets: [String] = []) { self.secrets = secrets.filter { $0.count >= 4 } }
+    public init(_ secrets: [String] = [], as said: String = "‹value›") {
+        self.secrets = secrets.filter { $0.count >= 4 }
+        self.said = said
+    }
 
     public func clean(_ text: String) -> String {
-        secrets.reduce(text) { $0.replacingOccurrences(of: $1, with: "‹value›") }
+        secrets.reduce(text) { $0.replacingOccurrences(of: $1, with: said) }
     }
 }

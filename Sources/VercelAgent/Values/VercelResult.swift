@@ -3,7 +3,7 @@ import GraniteAgents
 import VercelCore
 
 /// What a call answers: the keys of `granite-answer/1` (the files it wrote, its notes, what it made, was asked for
-/// and could only do in part) and beside them the agent's own facts, flat in one object.
+/// and could only do in part, what it asks the person to do) and beside them the agent's own facts, flat in one object.
 public struct VercelResult: AgentAnswer, Equatable {
     /// The files the call wrote in the host's folder: a link's `.vercel/project.json`, and `.gitignore` when the link
     /// added its line. Everything else the agent does is on Vercel, and writes no file.
@@ -12,6 +12,8 @@ public struct VercelResult: AgentAnswer, Equatable {
     public var made: [AgentMade]
     public var expected: [AgentExpected]
     public var problems: [AgentProblem]
+    /// A sign-in for the person to approve (`signin`), or a token for them to enter into the host (`secret`, by name).
+    public var interactions: [AgentInteraction]
     /// The agent's own keys: who, where, which deployment, what the live address answered.
     public var facts: VercelFacts
 
@@ -21,13 +23,24 @@ public struct VercelResult: AgentAnswer, Equatable {
         made = outcome.made.map(Self.made)
         expected = outcome.expected.map { AgentExpected(kind: $0.kind.rawValue, name: $0.name) }
         problems = outcome.problems.map { AgentProblem(kind: $0.kind, text: $0.text) }
+        interactions = outcome.interactions.map(Self.interaction)
         facts = outcome.facts
+    }
+
+    /// What the core asks the person, in the standard's words. A token is asked for by its name alone: the answer
+    /// never holds one.
+    static func interaction(_ asked: VercelInteraction) -> AgentInteraction {
+        switch asked {
+        case .signin(let url, let code): return .signin(url: url, code: code, title: "Sign in to Vercel")
+        case .token: return .secret(VercelAgent.token, title: "Vercel token")
+        }
     }
 
     /// PIN: A THING MADE ON VERCEL IS SAID AS `unchanged`. `granite-answer/1` has four states and each is about a
     /// file: `written` and `rewritten` must name a path among `paths`. A deployment, a variable, a pushed commit and
-    /// an alias are made on Vercel and have no file, so the only state the standard lets them carry is the one that
-    /// says no file of the host's changed. What happened to them is in the answer's own `did`. This is the one place
+    /// an alias are made on Vercel and have no file, and the CLI `setup` installs and the sign-in `login` reads back
+    /// are this Mac's, outside the host's folder, so the only state the standard lets them carry is the one that says
+    /// no file of the host's changed. What happened to them is in the answer's own `did`. This is the one place
     /// that mapping lives, so it changes here when the standard gains a state for things made elsewhere.
     static func made(_ made: VercelMade) -> AgentMade {
         switch made.state {
@@ -39,7 +52,7 @@ public struct VercelResult: AgentAnswer, Equatable {
         }
     }
 
-    private enum Keys: String, CodingKey { case paths, notes, made, expected, problems }
+    private enum Keys: String, CodingKey { case paths, notes, made, expected, problems, interactions }
 
     public init(from decoder: Decoder) throws {
         let keyed = try decoder.container(keyedBy: Keys.self)
@@ -48,6 +61,7 @@ public struct VercelResult: AgentAnswer, Equatable {
         made = try keyed.decodeIfPresent([AgentMade].self, forKey: .made) ?? []
         expected = try keyed.decodeIfPresent([AgentExpected].self, forKey: .expected) ?? []
         problems = try keyed.decodeIfPresent([AgentProblem].self, forKey: .problems) ?? []
+        interactions = try keyed.decodeIfPresent([AgentInteraction].self, forKey: .interactions) ?? []
         facts = try VercelFacts(from: decoder)
     }
 
@@ -59,6 +73,7 @@ public struct VercelResult: AgentAnswer, Equatable {
         try keyed.encode(made, forKey: .made)
         try keyed.encode(expected, forKey: .expected)
         try keyed.encode(problems, forKey: .problems)
+        if !interactions.isEmpty { try keyed.encode(interactions, forKey: .interactions) }
     }
 
     /// Craft passes a tool's answer on up to 30,000 characters; the answer keeps well under it, so nothing is cut

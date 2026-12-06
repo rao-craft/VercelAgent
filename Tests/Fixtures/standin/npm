@@ -1,0 +1,15 @@
+#!/bin/sh
+# A stand-in for npm, for the setup tests. It reaches no registry: `npm i -g vercel` copies the stand-in vercel
+# ($STANDIN_SOURCE) into $STANDIN_BIN, and `npm prefix -g` names the folder above it.
+case "$*" in
+  "i -g vercel"|"i -g vercel@latest")
+    cp "${STANDIN_SOURCE:?}" "${STANDIN_BIN:?}/vercel" && chmod 755 "$STANDIN_BIN/vercel"
+    echo ""
+    echo "added 1 package in 1s"
+    exit 0 ;;
+  "prefix -g")
+    dirname "${STANDIN_BIN:?}"
+    exit 0 ;;
+esac
+echo "npm error the stand-in does not answer npm $*" >&2
+exit 1

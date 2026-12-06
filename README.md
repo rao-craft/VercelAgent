@@ -68,18 +68,28 @@ model may call it when a request is about a site on Vercel.
 | `deploy` | sends the folder as a preview; production with `production: true` |
 | `promote`, `rollback`, `alias`, `env-rm` | only on your own words |
 
+| This Mac's CLI | |
+|---|---|
+| `setup` | installs Vercel's CLI with npm, or updates an old one, and reads back its version (while the work is done or checked) |
+| `login` | says who is signed in, or starts Vercel's sign-in and shows you the page to approve it (any phase) |
+
 ## How it works
 
 - **Vercel's own CLI, your own login.** It runs `vercel` when that is on your PATH and `npx --yes vercel@latest`
-  otherwise, always non-interactive, each call under a time limit. It uses the CLI's login: it reads, takes and prints
-  no token. When nobody is signed in it says so and names `vercel login`; nothing else is run.
+  otherwise, always non-interactive, each call under a time limit. It uses the CLI's login, or a Vercel token you
+  enter into the host as `VERCEL_TOKEN`, which reaches the CLI's environment and nothing else: never a call, an answer,
+  a note or a file. It never asks for a token in the chat.
+- **It sets itself up.** With no CLI, `setup` installs it with npm (Node.js is yours to install). With nobody signed
+  in, `login` starts Vercel's sign-in and answers at once with the page you open to approve it; the next call reads it
+  back. When the sign-in cannot start, it asks you for a token by name, and the host takes it.
 - **It routes itself.** The team and project come from the call, else the folder's link (`.vercel/project.json`),
   else the route it kept for the folder, else the project connected to the folder's repository. When two fit it lists
   them and stops; it never guesses.
 - **It remembers the route, nothing else.** Which team and project a folder's calls went to is kept in the agent's own
-  folder on your Mac, by name. Nothing is written into your project except a link you asked for.
-- **Refusals that name their fix.** No CLI and no npx: what to install. Not signed in, or Vercel out of reach: sign
-  in, or try again. A call it cannot honour: what to change.
+  folder on your Mac, by name, and while a sign-in it started waits for you, that sign-in's page and output. Nothing is
+  written into your project except a link you asked for.
+- **Refusals that name their fix.** No CLI: `setup`, or what to install. Not signed in: `login`. Vercel out of reach:
+  try again. A call it cannot honour: what to change.
 - **Online only.** `vercel` says it needs the internet. While your Mac is offline Craft leaves it out of the turn.
 
 ## Get it
@@ -90,8 +100,9 @@ In Craft, install Vercel from the Agent Store, or run
 ## Requirements
 
 - A Mac on macOS 26 or later.
-- Node.js, for `npx`, or Vercel's CLI installed (`npm i -g vercel`), version 68 or later.
-- Signed in once with `vercel login`. No token is asked for or stored by the agent.
+- Node.js. The agent installs Vercel's CLI itself (`setup`, `npm i -g vercel`), version 68 or later.
+- Signed in with `vercel login`, which the agent starts for you (`login`), or a Vercel token you enter into the host.
+  The agent never stores a token: the host does.
 - A network connection.
 - Calling it without `$vercel` in a question or while a plan is written needs a Craft whose engine reads an agent's
   phases.

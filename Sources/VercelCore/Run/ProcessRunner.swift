@@ -1,6 +1,7 @@
 import Foundation
 
-/// Runs a real process in a given environment, with its standard input closed (or fed once and closed) and a time limit.
+/// Runs a real process in a given environment (and the secrets its command holds), with its standard input closed (or fed
+/// once and closed) and a time limit.
 /// A process that does not answer in its time is ended, then killed: a CLI that waits on a prompt or a dead network
 /// never holds a call.
 public struct ProcessRunner: CommandRunning {
@@ -18,7 +19,7 @@ public struct ProcessRunner: CommandRunning {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: command.executable)
         process.arguments = command.arguments
-        process.environment = environment
+        process.environment = command.secrets.reduce(into: environment) { $0[$1.name] = $1.value }
         if let directory = command.directory { process.currentDirectoryURL = URL(fileURLWithPath: directory, isDirectory: true) }
         let out = Pipe(), err = Pipe()
         process.standardOutput = out

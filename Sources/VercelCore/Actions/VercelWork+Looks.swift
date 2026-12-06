@@ -24,7 +24,7 @@ extension VercelWork {
         var out = outcome()
         out.facts.team = who.team
         out.facts.teams = who.teams.map(\.slug)
-        out.notes.append("Signed in to Vercel as \(who.user)\(who.teams.isEmpty ? "" : ", in \(Router.list(who.teams.map(\.slug)))"). The agent uses the CLI's own login and reads no token.")
+        out.notes.append("Signed in to Vercel as \(who.user)\(who.teams.isEmpty ? "" : ", in \(Router.list(who.teams.map(\.slug)))"), \(run.token == nil ? "with the CLI's own login" : "with the token the host holds (`\(VercelCLI.tokenName)`)").")
         return out
     }
 
